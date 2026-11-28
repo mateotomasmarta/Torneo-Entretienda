@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: torneo
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # el esquema lo maneja Flyway, Hibernate solo lo valida
+  docker:
+    compose:
+      lifecycle-management: start-only   # al cerrar la app, la base queda prendida
+  # En producción la conexión llega por SPRING_DATASOURCE_URL / _USERNAME / _PASSWORD.
+  # En desarrollo la arma spring-boot-docker-compose a partir de compose.yaml.
+
+server:
+  port: ${PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

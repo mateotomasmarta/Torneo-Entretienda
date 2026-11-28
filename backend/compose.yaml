@@ -1,0 +1,17 @@
+# Postgres local para desarrollo. Spring Boot lo levanta solo al arrancar la app
+# (spring-boot-docker-compose) y configura la conexión automáticamente.
+# Misma versión mayor que Supabase (producción).
+services:
+  postgres:
+    image: 'postgres:17-alpine'
+    environment:
+      - 'POSTGRES_DB=torneo'
+      - 'POSTGRES_USER=torneo'
+      - 'POSTGRES_PASSWORD=torneo'
+    ports:
+      - '5432'
+    volumes:
+      - 'torneo-pgdata:/var/lib/postgresql/data'
+
+volumes:
+  torneo-pgdata:
