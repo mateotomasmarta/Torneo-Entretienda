@@ -91,12 +91,13 @@ Hay solo 2 usuarios admin. No hay registro ni cuentas de jugadores.
 - **Semana:** grupo de 3 fechas, una por tienda (por ejemplo: lunes Dealers, martes Antigua, viernes Citadel). El admin asigna la semana al cargar la fecha.
 - **Puntos de una fecha:** los que figuran en el standing de TopDeck para ese jugador.
 - **Ausencia:** si un jugador no aparece en el standing de una fecha, cuenta como ausencia y vale 0 puntos. Esto incluye a los jugadores que TopDeck omite por no llegar al mínimo de partidas (ver RES-07).
-- **Fecha no jugada:** si una tienda no hace su fecha en una semana, esa fecha vale 0 para todos.
+- **Fecha no jugada:** si una tienda no hace su fecha en una semana, esa fecha vale 0 para todos en la tabla general. En la tabla de esa tienda no cuenta: solo entran las fechas que se jugaron.
 
 ### Tabla general
 
 - Mientras la semana está abierta, se suman las fechas cargadas sin descarte. Es provisorio.
-- La semana se cierra cuando sus 3 fechas están terminadas, o cuando se marca que una no se jugó.
+- La fecha en curso también entra en la general, con sus resultados provisorios: la general se mueve en vivo. (Las tablas por tienda, en cambio, solo usan fechas terminadas.)
+- La semana se cierra cuando sus 3 fechas están terminadas (con su sincronización final), o marcadas como no jugadas.
 - Al cerrar la semana, a cada jugador se le descarta su fecha con menos puntos. Si faltó a alguna, la ausencia (0) es la que se descarta.
 - El total del jugador es la suma de todas sus semanas, con sus descartes.
 

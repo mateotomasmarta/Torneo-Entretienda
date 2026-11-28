@@ -1,6 +1,7 @@
 package com.lairen.torneo.repository;
 
 import com.lairen.torneo.entity.ResultadoFecha;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.stereotype.Repository;
 
@@ -19,6 +20,16 @@ public class ResultadoFechaRepository extends RepositorioBase<ResultadoFecha> {
                         where r.fecha.id = :fechaId
                         order by r.posicion""", ResultadoFecha.class)
                 .setParameter("fechaId", fechaId)
+                .getResultList();
+    }
+
+    /** Resultados de varias fechas de una vez (para armar las tablas). */
+    public List<ResultadoFecha> listarPorFechas(Collection<Long> fechaIds) {
+        if (fechaIds.isEmpty()) {
+            return List.of();
+        }
+        return em.createQuery("from ResultadoFecha r where r.fecha.id in :fechaIds", ResultadoFecha.class)
+                .setParameter("fechaIds", fechaIds)
                 .getResultList();
     }
 

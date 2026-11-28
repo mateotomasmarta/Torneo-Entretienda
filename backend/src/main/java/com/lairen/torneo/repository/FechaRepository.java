@@ -36,6 +36,16 @@ public class FechaRepository extends RepositorioBase<Fecha> {
                 .getResultList();
     }
 
+    /** Todas las fechas en orden cronológico (semana, día, alta), con tienda y semana cargadas. */
+    public List<Fecha> listarTodasEnOrden() {
+        return em.createQuery("""
+                        from Fecha f
+                        join fetch f.tienda
+                        join fetch f.semana s
+                        order by s.numero, f.dia nulls last, f.id""", Fecha.class)
+                .getResultList();
+    }
+
     public List<Fecha> listarPorSemana(Long semanaId) {
         return em.createQuery("""
                         from Fecha f

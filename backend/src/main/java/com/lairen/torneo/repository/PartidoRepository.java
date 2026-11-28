@@ -1,6 +1,7 @@
 package com.lairen.torneo.repository;
 
 import com.lairen.torneo.entity.Partido;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.stereotype.Repository;
 
@@ -21,6 +22,16 @@ public class PartidoRepository extends RepositorioBase<Partido> {
                         where p.fecha.id = :fechaId
                         order by p.ronda, p.id""", Partido.class)
                 .setParameter("fechaId", fechaId)
+                .getResultList();
+    }
+
+    /** Partidos de varias fechas de una vez (para el cara a cara de las tablas). */
+    public List<Partido> listarPorFechas(Collection<Long> fechaIds) {
+        if (fechaIds.isEmpty()) {
+            return List.of();
+        }
+        return em.createQuery("from Partido p where p.fecha.id in :fechaIds", Partido.class)
+                .setParameter("fechaIds", fechaIds)
                 .getResultList();
     }
 
