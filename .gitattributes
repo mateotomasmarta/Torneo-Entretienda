@@ -1,0 +1,5 @@
+* text=auto
+# Scripts de shell siempre con LF (si no, mvnw falla en Linux/Docker)
+*.sh   text eol=lf
+mvnw   text eol=lf
+*.cmd  text eol=crlf

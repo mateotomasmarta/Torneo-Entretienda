@@ -1,0 +1,28 @@
+# Originales que no entran al repo (decisión T0)
+README.md.docx
+stitch_torneo_lairen_entretiendas.zip
+
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Java / Maven
+backend/target/
+*.class
+*.log
+hs_err_pid*
+
+# Node / Vite
+node_modules/
+frontend/dist/
+
+# IDEs y sistema
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Claude Code (config local)
+.claude/settings.local.json
