@@ -109,8 +109,12 @@ Ejemplo, semana 1:
 
 Desempate de la tabla general, en este orden:
 
-1. **Promedio de oponente:** el promedio del dato de oponente que da TopDeck en cada fecha, calculado solo sobre las fechas que cuentan para ese jugador. Las ausencias no tienen dato, y la fecha descartada se excluye por completo.
-2. **Cara a cara:** gana el que más veces le ganó al otro.
+1. **Promedio de oponente:** el promedio del dato de oponente que da TopDeck en cada fecha, calculado solo sobre las fechas que cuentan para ese jugador. Las ausencias no tienen dato, y la fecha descartada se excluye por completo. Quien no tiene ningún dato queda último entre los empatados.
+2. **Cara a cara:** gana el que más veces le ganó al otro. Si hay 3 o más empatados, es una mini-liga: gana el que más victorias tiene contra los otros empatados. Los empates y los byes no suman.
+3. **Mejor puesto:** gana quien tenga el mejor puesto individual en una fecha que cuente; si coincide, se compara el segundo mejor, y así.
+4. **Si sigue igual:** comparten la posición (1, 2, 2, 4) y se listan en orden alfabético.
+
+Las tablas de cada tienda usan los mismos desempates, con los partidos de esa tienda.
 
 ### Tablas por tienda
 
@@ -123,7 +127,9 @@ Cada tienda tiene su propia regla, implementada con el patrón **Strategy**: una
 | Card Citadel | Se suman todas las fechas, sin descarte. |
 
 - El descarte de Dealers y de Antigua es dinámico: la tabla siempre muestra el resultado como si el torneo terminara hoy.
+- **Siempre cuenta al menos una fecha:** se descartan como máximo `fechas de la tienda − 1`. Antigua con 1 fecha cuenta esa; con 2 o 3 cuenta la mejor; con 4 las 2 mejores. Así los totales nunca bajan cuando se juega una fecha nueva.
 - El +1 de asistencia de Dealers aplica solo a la tabla de Dealers, no a la general.
+- Si dos fechas empatan como la peor, se tacha la **más antigua**. A igual puntaje, una ausencia se descarta antes que una fecha jugada.
 
 #### Algoritmo (igual para las tres)
 
@@ -131,9 +137,9 @@ Para cada jugador que jugó al menos una fecha en esa tienda:
 
 1. Se arma su lista de puntos con todas las fechas terminadas de la tienda, en orden. Si no aparece en el standing de una fecha, vale 0 (ausencia).
 2. Si la tienda da punto por asistencia, se suma +1 a cada fecha jugada. Las ausencias quedan en 0.
-3. Se ordena la lista de menor a mayor y se sacan las N peores según la tienda (Dealers 1, Antigua 2, Citadel 0). Las ausencias (0) siempre salen primero.
+3. Se ordena la lista de menor a mayor y se sacan las N peores según la tienda (Dealers 1, Antigua 2, Citadel 0), sin dejar nunca menos de una fecha. Las ausencias (0) siempre salen primero.
 4. El total es la suma de lo que queda.
-5. Se ordena la tabla por total, de mayor a menor.
+5. Se ordena la tabla por total, de mayor a menor, con los desempates de la tabla general.
 
 Columnas de la tabla: posición, jugador, fechas jugadas y puntos totales. En el perfil del jugador, las fechas descartadas de cada tienda se muestran tachadas.
 
@@ -403,5 +409,5 @@ En el `<head>` del HTML exportado, Stitch suele incluir la configuración de Tai
 
 - [x] Confirmar con un torneo real qué campo de `/standings` trae los puntos y cuál el dato de oponente: `points` y `opponentWinRate` (0 a 1).
 - [x] Confirmar que el endpoint `/info` existe con ese nombre (RF-02, RF-03): existe, `GET /v2/tournaments/{TID}/info`.
-- [ ] Definir el desempate de las tablas por tienda.
-- [ ] Definir si el descarte de Dealers y Antigua aplica desde la primera fecha o solo cuando la tienda supera la cantidad de fechas a descartar. Por ejemplo, con 2 fechas jugadas, Antigua dejaría a todos en 0.
+- [x] Definir el desempate de las tablas por tienda: los mismos que la tabla general.
+- [x] Definir si el descarte de Dealers y Antigua aplica desde la primera fecha: se descartan como máximo `fechas − 1`, así siempre cuenta al menos una.

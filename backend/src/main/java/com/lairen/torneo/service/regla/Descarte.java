@@ -1,0 +1,47 @@
+package com.lairen.torneo.service.regla;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+/**
+ * Elige qué fechas se descartan de una lista de puntajes. Lo usan las reglas de cada tienda
+ * y la tabla general (descarte semanal).
+ *
+ * Criterio, en orden:
+ * 1. se descartan los puntajes más bajos;
+ * 2. a igual puntaje, una ausencia sale antes que una fecha jugada;
+ * 3. a igual puntaje, sale la fecha más antigua (así lo tachado no "salta" al sumar fechas).
+ */
+public final class Descarte {
+
+    private Descarte() {
+    }
+
+    /**
+     * Cuántas fechas se descartan de verdad: nunca todas, siempre cuenta al menos una.
+     * Por ejemplo, Antigua (N = 2) con 2 fechas descarta 1.
+     */
+    public static int cantidadEfectiva(int fechasADescartar, int cantidadDeFechas) {
+        return Math.max(0, Math.min(fechasADescartar, cantidadDeFechas - 1));
+    }
+
+    /**
+     * @param valores   puntaje que cuenta de cada fecha, en orden cronológico
+     * @param ausencias true en las posiciones donde el jugador no jugó (su valor es 0)
+     * @param cantidad  cuántas fechas descartar
+     * @return índices (en la lista original) de las fechas descartadas
+     */
+    public static Set<Integer> elegir(List<Integer> valores, List<Boolean> ausencias, int cantidad) {
+        return IntStream.range(0, valores.size())
+                .boxed()
+                .sorted(Comparator
+                        .comparing((Integer i) -> valores.get(i))
+                        .thenComparing(i -> ausencias.get(i) ? 0 : 1)
+                        .thenComparing(i -> i))
+                .limit(cantidad)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+}
