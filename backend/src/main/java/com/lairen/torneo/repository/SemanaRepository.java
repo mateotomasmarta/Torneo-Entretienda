@@ -2,9 +2,17 @@ package com.lairen.torneo.repository;
 
 import com.lairen.torneo.entity.Semana;
 import java.util.Optional;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
-public interface SemanaRepository extends JpaRepository<Semana, Long> {
+@Repository
+public class SemanaRepository extends RepositorioBase<Semana> {
 
-    Optional<Semana> findByNumero(Integer numero);
+    public SemanaRepository() {
+        super(Semana.class);
+    }
+
+    public Optional<Semana> buscarPorNumero(Integer numero) {
+        return primero(em.createQuery("from Semana s where s.numero = :numero", Semana.class)
+                .setParameter("numero", numero));
+    }
 }

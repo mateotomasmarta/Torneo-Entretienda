@@ -2,6 +2,7 @@ package com.lairen.torneo.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.groups.Tuple.tuple;
 
 import com.lairen.torneo.TestcontainersConfiguration;
 import com.lairen.torneo.entity.EstadoFecha;
@@ -16,6 +17,8 @@ import java.math.BigDecimal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.persistence.autoconfigure.PersistenceExceptionTranslationAutoConfiguration;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
@@ -23,16 +26,29 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 
 /**
- * Verifica la migración V1 contra un Postgres real (Testcontainers):
- * datos iniciales, restricciones y borrado en cascada.
+ * Verifica la migración V1 y los repositorios contra un Postgres real (Testcontainers):
+ * datos iniciales, consultas HQL, restricciones y borrado en cascada.
  */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import(TestcontainersConfiguration.class)
+// El slice @DataJpaTest no trae la traducción de excepciones que la app sí tiene:
+// sin esto los @Repository propios lanzarían la excepción cruda de Hibernate.
+@ImportAutoConfiguration(PersistenceExceptionTranslationAutoConfiguration.class)
+@Import({
+        TestcontainersConfiguration.class,
+        TiendaRepository.class,
+        SemanaRepository.class,
+        JugadorRepository.class,
+        FechaRepository.class,
+        ResultadoFechaRepository.class,
+        PartidoRepository.class
+})
 class EsquemaTest {
 
     @Autowired TestEntityManager em;
     @Autowired TiendaRepository tiendas;
+    @Autowired SemanaRepository semanas;
+    @Autowired JugadorRepository jugadores;
     @Autowired FechaRepository fechas;
     @Autowired ResultadoFechaRepository resultados;
     @Autowired PartidoRepository partidos;
@@ -45,88 +61,116 @@ class EsquemaTest {
 
     @BeforeEach
     void setUp() {
-        dealers = tiendas.findByRegla(ReglaEnum.DEALERS).orElseThrow();
-        antigua = tiendas.findByRegla(ReglaEnum.ANTIGUA).orElseThrow();
-        semana1 = em.persist(new Semana(1));
-        mateo = em.persist(new Jugador("td-mateo", "Mateo"));
-        carlos = em.persist(new Jugador("td-carlos", "Carlos"));
+        dealers = tiendas.buscarPorRegla(ReglaEnum.DEALERS).orElseThrow();
+        antigua = tiendas.buscarPorRegla(ReglaEnum.ANTIGUA).orElseThrow();
+        semana1 = semanas.guardar(new Semana(1));
+        mateo = jugadores.guardar(new Jugador("td-mateo", "Mateo"));
+        carlos = jugadores.guardar(new Jugador("td-carlos", "Carlos"));
     }
 
     @Test
     void lasTresTiendasVienenCargadasPorLaMigracion() {
-        assertThat(tiendas.findAll())
+        assertThat(tiendas.listarTodos())
                 .extracting(Tienda::getNombre, Tienda::getRegla)
-                .containsExactlyInAnyOrder(
-                        org.assertj.core.groups.Tuple.tuple("Magic Dealers", ReglaEnum.DEALERS),
-                        org.assertj.core.groups.Tuple.tuple("Antigua", ReglaEnum.ANTIGUA),
-                        org.assertj.core.groups.Tuple.tuple("Card Citadel", ReglaEnum.CITADEL));
+                .containsExactly(
+                        tuple("Magic Dealers", ReglaEnum.DEALERS),
+                        tuple("Antigua", ReglaEnum.ANTIGUA),
+                        tuple("Card Citadel", ReglaEnum.CITADEL));
+    }
+
+    @Test
+    void buscaPorCamposUnicos() {
+        Fecha fecha = fechas.guardar(new Fecha("tid-1", dealers, semana1, EstadoFecha.EN_CURSO, null));
+
+        assertThat(semanas.buscarPorNumero(1)).contains(semana1);
+        assertThat(jugadores.buscarPorTopdeckId("td-mateo")).contains(mateo);
+        assertThat(fechas.buscarPorTid("tid-1")).contains(fecha);
+        assertThat(fechas.existeTid("tid-1")).isTrue();
+        assertThat(fechas.existeTid("tid-inexistente")).isFalse();
+        assertThat(fechas.listarPorEstado(EstadoFecha.EN_CURSO)).containsExactly(fecha);
+        assertThat(fechas.listarPorEstado(EstadoFecha.TERMINADA)).isEmpty();
     }
 
     @Test
     void guardaUnaFechaConResultadosYPartidos() {
-        Fecha fecha = em.persist(new Fecha("tid-1", dealers, semana1, EstadoFecha.TERMINADA, null));
-        em.persist(new ResultadoFecha(fecha, mateo, 1, 9, new BigDecimal("0.6250"), false));
-        em.persist(new ResultadoFecha(fecha, carlos, 2, 6, new BigDecimal("0.5000"), false));
-        em.persist(new Partido(fecha, 1, mateo, carlos, mateo, false));
-        em.persist(new Partido(fecha, 2, carlos, null, carlos, false)); // bye
+        Fecha fecha = fechas.guardar(new Fecha("tid-1", dealers, semana1, EstadoFecha.TERMINADA, null));
+        resultados.guardar(new ResultadoFecha(fecha, carlos, 2, 6, new BigDecimal("0.5000"), false));
+        resultados.guardar(new ResultadoFecha(fecha, mateo, 1, 9, new BigDecimal("0.6250"), false));
+        partidos.guardar(new Partido(fecha, 2, carlos, null, carlos, false)); // bye
+        partidos.guardar(new Partido(fecha, 1, mateo, carlos, mateo, false));
         em.flush();
         em.clear();
 
-        assertThat(resultados.findByFechaIdOrderByPosicion(fecha.getId()))
+        assertThat(resultados.listarPorFecha(fecha.getId()))
                 .extracting(r -> r.getJugador().getNombre(), ResultadoFecha::getPuntos, ResultadoFecha::getDatoOponente)
                 .containsExactly(
-                        org.assertj.core.groups.Tuple.tuple("Mateo", 9, new BigDecimal("0.6250")),
-                        org.assertj.core.groups.Tuple.tuple("Carlos", 6, new BigDecimal("0.5000")));
-        assertThat(partidos.findByFechaIdOrderByRonda(fecha.getId()))
-                .extracting(Partido::esBye)
-                .containsExactly(false, true);
+                        tuple("Mateo", 9, new BigDecimal("0.6250")),
+                        tuple("Carlos", 6, new BigDecimal("0.5000")));
+        assertThat(partidos.listarPorFecha(fecha.getId()))
+                .extracting(Partido::getRonda, Partido::esBye)
+                .containsExactly(tuple(1, false), tuple(2, true));
     }
 
     @Test
     void unaFechaNoJugadaNoTieneTid() {
-        Fecha noJugada = em.persistAndFlush(Fecha.noJugada(antigua, semana1, null));
+        Fecha noJugada = fechas.guardar(Fecha.noJugada(antigua, semana1, null));
+        fechas.flush();
 
         assertThat(noJugada.getTid()).isNull();
         assertThat(noJugada.isDefinitiva()).isTrue();
+        assertThat(fechas.listarPorSemana(semana1.getId())).containsExactly(noJugada);
     }
 
     @Test
     void unaFechaJugadaSinTidSeRechaza() {
-        assertThatThrownBy(() -> fechas.saveAndFlush(
-                new Fecha(null, dealers, semana1, EstadoFecha.EN_CURSO, null)))
+        // con IDs IDENTITY, Hibernate hace el INSERT en el persist: el error salta en guardar()
+        assertThatThrownBy(() -> fechas.guardar(new Fecha(null, dealers, semana1, EstadoFecha.EN_CURSO, null)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void noPuedeHaberDosFechasDeLaMismaTiendaEnUnaSemana() {
-        fechas.saveAndFlush(new Fecha("tid-1", dealers, semana1, EstadoFecha.TERMINADA, null));
+        fechas.guardar(new Fecha("tid-1", dealers, semana1, EstadoFecha.TERMINADA, null));
 
-        assertThatThrownBy(() -> fechas.saveAndFlush(
-                new Fecha("tid-2", dealers, semana1, EstadoFecha.PROXIMA, null)))
+        assertThatThrownBy(() -> fechas.guardar(new Fecha("tid-2", dealers, semana1, EstadoFecha.PROXIMA, null)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void elGanadorTieneQueSerUnoDeLosDosJugadores() {
-        Jugador otro = em.persist(new Jugador("td-otro", "Otro"));
-        Fecha fecha = em.persist(new Fecha("tid-1", dealers, semana1, EstadoFecha.EN_CURSO, null));
+        Jugador otro = jugadores.guardar(new Jugador("td-otro", "Otro"));
+        Fecha fecha = fechas.guardar(new Fecha("tid-1", dealers, semana1, EstadoFecha.EN_CURSO, null));
 
-        assertThatThrownBy(() -> partidos.saveAndFlush(new Partido(fecha, 1, mateo, carlos, otro, true)))
+        assertThatThrownBy(() -> partidos.guardar(new Partido(fecha, 1, mateo, carlos, otro, true)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
+    void borrarPorFechaReemplazaLosResultadosDeEsaFecha() {
+        Fecha fecha = fechas.guardar(new Fecha("tid-1", dealers, semana1, EstadoFecha.EN_CURSO, null));
+        resultados.guardar(new ResultadoFecha(fecha, mateo, 1, 3, null, true));
+        partidos.guardar(new Partido(fecha, 1, mateo, carlos, mateo, true));
+        em.flush();
+
+        assertThat(resultados.borrarPorFecha(fecha.getId())).isEqualTo(1);
+        assertThat(partidos.borrarPorFecha(fecha.getId())).isEqualTo(1);
+        assertThat(resultados.contar()).isZero();
+        assertThat(partidos.contar()).isZero();
+    }
+
+    @Test
     void borrarUnaFechaBorraSusResultadosYPartidos() {
-        Fecha fecha = em.persist(new Fecha("tid-1", dealers, semana1, EstadoFecha.TERMINADA, null));
-        em.persist(new ResultadoFecha(fecha, mateo, 1, 9, null, false));
-        em.persist(new Partido(fecha, 1, mateo, carlos, null, false)); // empate
+        Fecha fecha = fechas.guardar(new Fecha("tid-1", dealers, semana1, EstadoFecha.TERMINADA, null));
+        resultados.guardar(new ResultadoFecha(fecha, mateo, 1, 9, null, false));
+        partidos.guardar(new Partido(fecha, 1, mateo, carlos, null, false)); // empate
         em.flush();
         em.clear();
 
-        fechas.deleteById(fecha.getId());
-        em.flush();
+        fechas.borrar(fecha);
+        fechas.flush();
 
-        assertThat(resultados.count()).isZero();
-        assertThat(partidos.count()).isZero();
+        assertThat(fechas.contar()).isZero();
+        assertThat(resultados.contar()).isZero();
+        assertThat(partidos.contar()).isZero();
     }
 }

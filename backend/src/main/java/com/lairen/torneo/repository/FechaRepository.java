@@ -4,16 +4,45 @@ import com.lairen.torneo.entity.EstadoFecha;
 import com.lairen.torneo.entity.Fecha;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
-public interface FechaRepository extends JpaRepository<Fecha, Long> {
+@Repository
+public class FechaRepository extends RepositorioBase<Fecha> {
 
-    Optional<Fecha> findByTid(String tid);
+    public FechaRepository() {
+        super(Fecha.class);
+    }
 
-    boolean existsByTid(String tid);
+    public Optional<Fecha> buscarPorTid(String tid) {
+        return primero(em.createQuery("from Fecha f where f.tid = :tid", Fecha.class)
+                .setParameter("tid", tid));
+    }
+
+    public boolean existeTid(String tid) {
+        return em.createQuery("select count(f) > 0 from Fecha f where f.tid = :tid", Boolean.class)
+                .setParameter("tid", tid)
+                .getSingleResult();
+    }
 
     /** Para el sincronizador: solo se consultan las fechas en curso (RNF-03). */
-    List<Fecha> findByEstado(EstadoFecha estado);
+    public List<Fecha> listarPorEstado(EstadoFecha estado) {
+        return em.createQuery("""
+                        from Fecha f
+                        join fetch f.tienda
+                        join fetch f.semana
+                        where f.estado = :estado
+                        order by f.id""", Fecha.class)
+                .setParameter("estado", estado)
+                .getResultList();
+    }
 
-    List<Fecha> findBySemanaId(Long semanaId);
+    public List<Fecha> listarPorSemana(Long semanaId) {
+        return em.createQuery("""
+                        from Fecha f
+                        join fetch f.tienda
+                        where f.semana.id = :semanaId
+                        order by f.tienda.id""", Fecha.class)
+                .setParameter("semanaId", semanaId)
+                .getResultList();
+    }
 }

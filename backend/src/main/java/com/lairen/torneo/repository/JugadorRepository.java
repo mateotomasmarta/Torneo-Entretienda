@@ -2,9 +2,17 @@ package com.lairen.torneo.repository;
 
 import com.lairen.torneo.entity.Jugador;
 import java.util.Optional;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
-public interface JugadorRepository extends JpaRepository<Jugador, Long> {
+@Repository
+public class JugadorRepository extends RepositorioBase<Jugador> {
 
-    Optional<Jugador> findByTopdeckId(String topdeckId);
+    public JugadorRepository() {
+        super(Jugador.class);
+    }
+
+    public Optional<Jugador> buscarPorTopdeckId(String topdeckId) {
+        return primero(em.createQuery("from Jugador j where j.topdeckId = :topdeckId", Jugador.class)
+                .setParameter("topdeckId", topdeckId));
+    }
 }
