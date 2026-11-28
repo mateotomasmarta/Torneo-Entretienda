@@ -36,6 +36,14 @@ springdoc:
   swagger-ui:
     path: /swagger-ui.html
 
+torneo:
+  juego: "Lairen: La Historia"            # exacto, distingue mayúsculas (RES-05)
+  zona-horaria: America/Argentina/Buenos_Aires
+  sync:
+    habilitada: true
+    intervalo: 60s                         # fechas en curso (RNF-03)
+    anticipacion-proximas: 1h              # una fecha próxima se consulta desde 1 h antes del inicio
+
 topdeck:
   base-url: https://topdeck.gg/api
   api-key: ${TOPDECK_API_KEY:}   # vacía por defecto: la app arranca igual, pero TopDeck responde 401

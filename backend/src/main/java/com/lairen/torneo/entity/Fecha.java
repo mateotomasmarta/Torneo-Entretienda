@@ -38,6 +38,9 @@ public class Fecha extends EntidadBase {
 
     private LocalDate dia;
 
+    /** Hora de inicio según TopDeck (startDate). Null si TopDeck no la informa. */
+    private Instant inicio;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private EstadoFecha estado;

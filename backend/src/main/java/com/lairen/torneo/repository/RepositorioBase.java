@@ -61,8 +61,12 @@ public abstract class RepositorioBase<T extends EntidadBase> {
         em.flush();
     }
 
-    /** Primer resultado de una consulta, o vacío. */
+    /**
+     * Primer resultado de una consulta, o vacío.
+     * Usa getResultList y no getResultStream: fuera de una transacción el EntityManager se cierra
+     * al terminar la llamada y un stream quedaría leyendo un ResultSet cerrado.
+     */
     protected Optional<T> primero(TypedQuery<T> consulta) {
-        return consulta.setMaxResults(1).getResultStream().findFirst();
+        return consulta.setMaxResults(1).getResultList().stream().findFirst();
     }
 }

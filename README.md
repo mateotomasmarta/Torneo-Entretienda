@@ -252,7 +252,7 @@ Documentación oficial: https://topdeck.gg/docs/tournaments-v2
 
 ## Requerimientos funcionales
 
-- **RF-01 – Alta de fecha por link.** El admin pega el link de TopDeck (o el TID solo) y elige tienda y semana. El sistema extrae el TID.
+- **RF-01 – Alta de fecha por link.** El admin pega el link de TopDeck (o el TID solo) y elige tienda y número de semana. El sistema extrae el TID. Si la semana no existe, se crea en el momento. Si el torneo ya empezó o terminó, se sincroniza en el mismo alta.
 - **RF-02 – Validación al dar de alta.** Antes de guardar, el sistema consulta `/info` y verifica que el torneo exista, que sea de Lairen y que el TID no esté cargado.
 - **RF-03 – Estado de la fecha.** Cada fecha guarda su estado (próxima, en curso o terminada) según `/info`.
 - **RF-04 – Resultados provisorios.** Mientras la fecha está en curso, cada sincronización reemplaza los resultados provisorios de esa fecha, sin acumularlos.
@@ -266,7 +266,7 @@ Documentación oficial: https://topdeck.gg/docs/tournaments-v2
 
 - **RNF-01 – Seguridad de la key.** La API key de TopDeck se guarda en una variable de entorno del back. Nunca se expone al front ni se sube al repositorio.
 - **RNF-02 – Independencia de TopDeck.** El front consume solo el back propio. Los datos se guardan en la base local, así la app sigue funcionando aunque TopDeck esté caído o devuelva 429.
-- **RNF-03 – Frecuencia de sincronización.** Solo se consultan las fechas en curso, como máximo cada 1–2 minutos. Las fechas terminadas no se vuelven a consultar, salvo una re-sincronización manual.
+- **RNF-03 – Frecuencia de sincronización.** Solo se consultan las fechas en curso, como máximo cada 1–2 minutos (configurado en 60 s, `torneo.sync.intervalo`). Las fechas terminadas no se vuelven a consultar, salvo una re-sincronización manual. Excepciones: una fecha próxima se consulta (solo `/info`) desde 1 hora antes de su inicio, para detectar cuándo arranca; y una terminada a la que le falló la sincronización final se reintenta.
 - **RNF-04 – Manejo de errores.** Ante un 429 se reintenta con espera creciente (backoff), usando `@Retry` de Resilience4j, y un `RateLimiter` mantiene las llamadas por debajo del límite de RES-03. Ante un 404, el link se informa como inválido. Cualquier error se registra en el log sin cortar el resto de la sincronización.
 - **RNF-05 – Seguridad del admin.** Contraseñas hasheadas con BCrypt. Los usuarios admin se crean al arrancar, con las credenciales leídas de variables de entorno. Rutas `/api/admin/**` protegidas con JWT; el resto de los GET son públicos.
 
