@@ -44,6 +44,19 @@ backend/    API en Spring Boot
 frontend/   App en React + Vite (más adelante)
 ```
 
+### Correr el backend en local
+
+Requisitos: Java 25 y Docker Desktop abierto. No hace falta instalar Maven (se usa el wrapper).
+
+```bash
+cd backend
+./mvnw spring-boot:run   # levanta Postgres (compose.yaml) y la API en :8080
+./mvnw verify            # tests (Testcontainers crea un Postgres descartable)
+```
+
+- Health: http://localhost:8080/actuator/health
+- Swagger: http://localhost:8080/swagger-ui.html
+
 ---
 
 ## Funcionalidades
