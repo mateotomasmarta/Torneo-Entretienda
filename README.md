@@ -232,6 +232,15 @@ Documentación oficial: https://topdeck.gg/docs/tournaments-v2
 
 > Los límites y nombres de RES-03 a RES-05 salen de la documentación oficial. Pueden cambiar: revisarlos antes de cada entrega.
 
+### Formato real verificado (T3, torneo `mini-liga-2-fecha-4`)
+
+- **TID:** es el slug del link: `https://topdeck.gg/event/{TID}`.
+- **Endpoints usados:** `GET /v2/tournaments/{TID}/info` (estado) y `GET /v2/tournaments/{TID}` (datos, standings y rondas en una sola llamada).
+- **Estado** (`/info` → `status`): `"Not Started"`, `"Ongoing"` o `"Complete"`.
+- **Standings:** `standing` (posición), `id` (jugador), `name`, `points` (entero, 3 por victoria) y `opponentWinRate` (0 a 1, sin redondear: se guarda con 10 decimales).
+- **Rondas:** `round` es un número en las suizas o un texto en los playoffs (`"Top 8"`, `"Finals"`). Cada mesa trae `players[{id, name}]`, `winner_id` (id del ganador, `"Draw"` si fue empate o `null` si no terminó) y `status` (`"Completed"`, `"Active"` o `"Bye"`; la mesa de byes tiene `table: "Byes"`).
+- **Prueba manual contra la API real:** `./mvnw test -Dtest=TopDeckRealTest -Dtopdeck.real=true` (necesita `TOPDECK_API_KEY` en `backend/.env`).
+
 ---
 
 ## Requerimientos funcionales
@@ -392,7 +401,7 @@ En el `<head>` del HTML exportado, Stitch suele incluir la configuración de Tai
 
 ## Pendientes
 
-- [ ] Confirmar con un torneo real qué campo de `/standings` trae los puntos y cuál el dato de oponente (probablemente un porcentaje tipo OMW%).
-- [ ] Confirmar que el endpoint `/info` existe con ese nombre (RF-02, RF-03).
+- [x] Confirmar con un torneo real qué campo de `/standings` trae los puntos y cuál el dato de oponente: `points` y `opponentWinRate` (0 a 1).
+- [x] Confirmar que el endpoint `/info` existe con ese nombre (RF-02, RF-03): existe, `GET /v2/tournaments/{TID}/info`.
 - [ ] Definir el desempate de las tablas por tienda.
 - [ ] Definir si el descarte de Dealers y Antigua aplica desde la primera fecha o solo cuando la tienda supera la cantidad de fechas a descartar. Por ejemplo, con 2 fechas jugadas, Antigua dejaría a todos en 0.

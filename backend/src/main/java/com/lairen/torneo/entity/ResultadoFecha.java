@@ -33,8 +33,8 @@ public class ResultadoFecha extends EntidadBase {
     @Column(nullable = false)
     private Integer puntos;
 
-    /** Dato de oponente de TopDeck (probablemente OMW%), usado para desempatar. */
-    @Column(name = "dato_oponente", precision = 7, scale = 4)
+    /** opponentWinRate de TopDeck (0 a 1), usado para desempatar. Se guardan 10 decimales. */
+    @Column(name = "dato_oponente", precision = 12, scale = 10)
     private BigDecimal datoOponente;
 
     @Column(nullable = false)

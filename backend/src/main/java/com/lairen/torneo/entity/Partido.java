@@ -24,8 +24,13 @@ public class Partido extends EntidadBase {
     @JoinColumn(name = "fecha_id")
     private Fecha fecha;
 
+    /** Número de orden de la ronda (1, 2, 3...; los playoffs siguen después de las suizas). */
     @Column(nullable = false)
     private Integer ronda;
+
+    /** Cómo la llama TopDeck: "1", "2"... o "Top 8", "Finals". */
+    @Column(name = "etiqueta_ronda", nullable = false, length = 30)
+    private String etiquetaRonda;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "jugador_a_id")
@@ -42,10 +47,11 @@ public class Partido extends EntidadBase {
     @Column(nullable = false)
     private boolean provisorio;
 
-    public Partido(Fecha fecha, Integer ronda, Jugador jugadorA, Jugador jugadorB,
+    public Partido(Fecha fecha, Integer ronda, String etiquetaRonda, Jugador jugadorA, Jugador jugadorB,
                    Jugador ganador, boolean provisorio) {
         this.fecha = fecha;
         this.ronda = ronda;
+        this.etiquetaRonda = etiquetaRonda;
         this.jugadorA = jugadorA;
         this.jugadorB = jugadorB;
         this.ganador = ganador;

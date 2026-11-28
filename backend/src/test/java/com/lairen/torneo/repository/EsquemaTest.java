@@ -96,16 +96,16 @@ class EsquemaTest {
         Fecha fecha = fechas.guardar(new Fecha("tid-1", dealers, semana1, EstadoFecha.TERMINADA, null));
         resultados.guardar(new ResultadoFecha(fecha, carlos, 2, 6, new BigDecimal("0.5000"), false));
         resultados.guardar(new ResultadoFecha(fecha, mateo, 1, 9, new BigDecimal("0.6250"), false));
-        partidos.guardar(new Partido(fecha, 2, carlos, null, carlos, false)); // bye
-        partidos.guardar(new Partido(fecha, 1, mateo, carlos, mateo, false));
+        partidos.guardar(new Partido(fecha, 2, "2", carlos, null, carlos, false)); // bye
+        partidos.guardar(new Partido(fecha, 1, "1", mateo, carlos, mateo, false));
         em.flush();
         em.clear();
 
         assertThat(resultados.listarPorFecha(fecha.getId()))
                 .extracting(r -> r.getJugador().getNombre(), ResultadoFecha::getPuntos, ResultadoFecha::getDatoOponente)
                 .containsExactly(
-                        tuple("Mateo", 9, new BigDecimal("0.6250")),
-                        tuple("Carlos", 6, new BigDecimal("0.5000")));
+                        tuple("Mateo", 9, new BigDecimal("0.6250000000")),
+                        tuple("Carlos", 6, new BigDecimal("0.5000000000")));
         assertThat(partidos.listarPorFecha(fecha.getId()))
                 .extracting(Partido::getRonda, Partido::esBye)
                 .containsExactly(tuple(1, false), tuple(2, true));
@@ -141,7 +141,7 @@ class EsquemaTest {
         Jugador otro = jugadores.guardar(new Jugador("td-otro", "Otro"));
         Fecha fecha = fechas.guardar(new Fecha("tid-1", dealers, semana1, EstadoFecha.EN_CURSO, null));
 
-        assertThatThrownBy(() -> partidos.guardar(new Partido(fecha, 1, mateo, carlos, otro, true)))
+        assertThatThrownBy(() -> partidos.guardar(new Partido(fecha, 1, "1", mateo, carlos, otro, true)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -149,7 +149,7 @@ class EsquemaTest {
     void borrarPorFechaReemplazaLosResultadosDeEsaFecha() {
         Fecha fecha = fechas.guardar(new Fecha("tid-1", dealers, semana1, EstadoFecha.EN_CURSO, null));
         resultados.guardar(new ResultadoFecha(fecha, mateo, 1, 3, null, true));
-        partidos.guardar(new Partido(fecha, 1, mateo, carlos, mateo, true));
+        partidos.guardar(new Partido(fecha, 1, "1", mateo, carlos, mateo, true));
         em.flush();
 
         assertThat(resultados.borrarPorFecha(fecha.getId())).isEqualTo(1);
@@ -162,7 +162,7 @@ class EsquemaTest {
     void borrarUnaFechaBorraSusResultadosYPartidos() {
         Fecha fecha = fechas.guardar(new Fecha("tid-1", dealers, semana1, EstadoFecha.TERMINADA, null));
         resultados.guardar(new ResultadoFecha(fecha, mateo, 1, 9, null, false));
-        partidos.guardar(new Partido(fecha, 1, mateo, carlos, null, false)); // empate
+        partidos.guardar(new Partido(fecha, 1, "1", mateo, carlos, null, false)); // empate
         em.flush();
         em.clear();
 
