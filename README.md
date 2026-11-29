@@ -48,6 +48,8 @@ frontend/   App en React + Vite (más adelante)
 
 Requisitos: Java 25 y Docker Desktop abierto. No hace falta instalar Maven (se usa el wrapper).
 
+Antes de la primera vez: copiar `backend/.env.example` como `backend/.env` y completar al menos `JWT_SECRET` (sin él la app no arranca). `TOPDECK_API_KEY` y los admins son necesarios para cargar fechas y entrar al panel.
+
 ```bash
 cd backend
 ./mvnw spring-boot:run   # levanta Postgres (compose.yaml) y la API en :8080
@@ -55,7 +57,7 @@ cd backend
 ```
 
 - Health: http://localhost:8080/actuator/health
-- Swagger: http://localhost:8080/swagger-ui.html
+- Swagger: http://localhost:8080/swagger-ui.html (para los endpoints de admin: hacer login en `POST /api/auth/login`, copiar el `token` y pegarlo en **Authorize**)
 
 ---
 
@@ -268,7 +270,7 @@ Documentación oficial: https://topdeck.gg/docs/tournaments-v2
 - **RNF-02 – Independencia de TopDeck.** El front consume solo el back propio. Los datos se guardan en la base local, así la app sigue funcionando aunque TopDeck esté caído o devuelva 429.
 - **RNF-03 – Frecuencia de sincronización.** Solo se consultan las fechas en curso, como máximo cada 1–2 minutos (configurado en 60 s, `torneo.sync.intervalo`). Las fechas terminadas no se vuelven a consultar, salvo una re-sincronización manual. Excepciones: una fecha próxima se consulta (solo `/info`) desde 1 hora antes de su inicio, para detectar cuándo arranca; y una terminada a la que le falló la sincronización final se reintenta.
 - **RNF-04 – Manejo de errores.** Ante un 429 se reintenta con espera creciente (backoff), usando `@Retry` de Resilience4j, y un `RateLimiter` mantiene las llamadas por debajo del límite de RES-03. Ante un 404, el link se informa como inválido. Cualquier error se registra en el log sin cortar el resto de la sincronización.
-- **RNF-05 – Seguridad del admin.** Contraseñas hasheadas con BCrypt. Los usuarios admin se crean al arrancar, con las credenciales leídas de variables de entorno. Rutas `/api/admin/**` protegidas con JWT; el resto de los GET son públicos.
+- **RNF-05 – Seguridad del admin.** Contraseñas hasheadas con BCrypt. Los usuarios admin se crean al arrancar, con las credenciales leídas de variables de entorno. Rutas `/api/admin/**` protegidas con JWT (header `Authorization: Bearer ...`, vence a las 12 h); el resto de los GET son públicos. El login acepta como máximo 10 intentos por minuto (después responde 429).
 
 ---
 
@@ -367,9 +369,9 @@ En el `<head>` del HTML exportado, Stitch suele incluir la configuración de Tai
 | `SPRING_DATASOURCE_USERNAME` | Usuario de la base |
 | `SPRING_DATASOURCE_PASSWORD` | Contraseña de la base |
 | `TOPDECK_API_KEY` | API key de TopDeck |
-| `JWT_SECRET` | Clave para firmar los tokens |
-| `ADMIN1_USER` / `ADMIN1_PASS` | Primer admin |
-| `ADMIN2_USER` / `ADMIN2_PASS` | Segundo admin |
+| `JWT_SECRET` | Clave para firmar los tokens (HS256). Obligatoria, mínimo 32 caracteres: sin ella la app no arranca |
+| `ADMIN1_USER` / `ADMIN1_PASS` | Primer admin. Se crea al arrancar; si cambia la contraseña, se actualiza en el próximo arranque |
+| `ADMIN2_USER` / `ADMIN2_PASS` | Segundo admin (opcional: si faltan las variables, se saltea) |
 | `FRONT_URL` | Dominio del front, para CORS |
 | `PORT` | Lo asigna Render (`server.port=${PORT:8080}`) |
 | `JAVA_TOOL_OPTIONS` | Por ejemplo `-Xmx300m`, para entrar en la RAM del free tier |

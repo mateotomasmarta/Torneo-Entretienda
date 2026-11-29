@@ -59,6 +59,11 @@
 			<artifactId>resilience4j-spring-boot4</artifactId>
 			<version>${resilience4j.version}</version>
 		</dependency>
+		<!-- Seguridad: login de admins con JWT (HS256) validado por Spring -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+		</dependency>
 		<!-- Las anotaciones @Retry y @RateLimiter funcionan con aspectos -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -104,6 +109,11 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
