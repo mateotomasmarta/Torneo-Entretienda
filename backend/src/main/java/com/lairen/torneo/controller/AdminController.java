@@ -1,0 +1,124 @@
+package com.lairen.torneo.controller;
+
+import com.lairen.torneo.config.OpenApiConfig;
+import com.lairen.torneo.dto.AltaFechaRequest;
+import com.lairen.torneo.dto.FechaResponse;
+import com.lairen.torneo.dto.JugadorResponse;
+import com.lairen.torneo.dto.MergeRequest;
+import com.lairen.torneo.dto.NoJugadaRequest;
+import com.lairen.torneo.dto.SemanaRequest;
+import com.lairen.torneo.dto.SemanaResponse;
+import com.lairen.torneo.service.FechaService;
+import com.lairen.torneo.service.JugadorService;
+import com.lairen.torneo.service.SemanaService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.net.URI;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Endpoints del panel de admin. Todos necesitan el JWT del login (Authorization: Bearer ...). */
+@Tag(name = "Admin")
+@SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
+@RestController
+@RequestMapping("/api/admin")
+@RequiredArgsConstructor
+public class AdminController {
+
+    private final SemanaService semanas;
+    private final FechaService fechas;
+    private final JugadorService jugadores;
+
+    // ----------------------------------------------------------------- semanas
+
+    @Operation(summary = "Crear una semana", description = "400 si ya existe. "
+            + "(Al cargar una fecha, la semana también se crea sola si no existe.)")
+    @PostMapping("/semanas")
+    public ResponseEntity<SemanaResponse> crearSemana(@Valid @RequestBody SemanaRequest pedido) {
+        SemanaResponse semana = semanas.crear(pedido.numero());
+        return ResponseEntity.created(URI.create("/api/admin/semanas/" + semana.numero())).body(semana);
+    }
+
+    @Operation(summary = "Borrar una semana vacía", description = "400 si tiene fechas (primero hay que borrarlas).")
+    @DeleteMapping("/semanas/{numero}")
+    public ResponseEntity<Void> borrarSemana(@PathVariable int numero) {
+        semanas.borrar(numero);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Marcar que una tienda no hizo su fecha esa semana (RF-09)",
+            description = "La fecha vale 0 para todos en la tabla general. La semana se crea si no existe.")
+    @PostMapping("/semanas/{numero}/no-jugada")
+    public ResponseEntity<FechaResponse> noJugada(@Parameter(description = "Número de semana") @PathVariable int numero,
+                                                  @Valid @RequestBody NoJugadaRequest pedido,
+                                                  @AuthenticationPrincipal Jwt admin) {
+        long id = fechas.marcarNoJugada(pedido.tiendaId(), numero, usuarioId(admin));
+        return creada(id);
+    }
+
+    // ------------------------------------------------------------------ fechas
+
+    @Operation(summary = "Alta de fecha por link o TID (RF-01, RF-02)",
+            description = "Valida contra TopDeck que exista, que sea de Lairen y que no esté cargada. "
+                    + "Si ya empezó o terminó, la sincroniza en el momento. "
+                    + "400 si el link es inválido; 503 si TopDeck no responde.")
+    @PostMapping("/fechas")
+    public ResponseEntity<FechaResponse> altaFecha(@Valid @RequestBody AltaFechaRequest pedido,
+                                                   @AuthenticationPrincipal Jwt admin) {
+        long id = fechas.alta(pedido.link(), pedido.tiendaId(), pedido.semana(), usuarioId(admin));
+        return creada(id);
+    }
+
+    @Operation(summary = "Re-sincronizar una fecha con TopDeck (RF-07)")
+    @PostMapping("/fechas/{id}/sync")
+    public FechaResponse sincronizar(@PathVariable long id) {
+        fechas.sincronizar(id);
+        return fechas.resumen(id);
+    }
+
+    @Operation(summary = "Borrar una fecha con sus resultados y partidos (RF-07)")
+    @DeleteMapping("/fechas/{id}")
+    public ResponseEntity<Void> borrarFecha(@PathVariable long id) {
+        fechas.borrar(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    // --------------------------------------------------------------- jugadores
+
+    @Operation(summary = "Unir dos registros de jugador que son la misma persona (RF-06)",
+            description = "El origen pasa a contarse como el destino en todas las tablas. Si el destino ya "
+                    + "estaba unido a otro, se une al principal final. No borra nada: se deshace con /separar.")
+    @PostMapping("/jugadores/merge")
+    public JugadorResponse unir(@Valid @RequestBody MergeRequest pedido) {
+        return jugadores.unir(pedido.origenId(), pedido.destinoId());
+    }
+
+    @Operation(summary = "Deshacer una unión de jugadores", description = "400 si el jugador no estaba unido a nadie.")
+    @PostMapping("/jugadores/{id}/separar")
+    public JugadorResponse separar(@PathVariable long id) {
+        return jugadores.separar(id);
+    }
+
+    // ----------------------------------------------------------------- helpers
+
+    private ResponseEntity<FechaResponse> creada(long id) {
+        return ResponseEntity.created(URI.create("/api/fechas/" + id)).body(fechas.resumen(id));
+    }
+
+    /** Id del admin logueado, del claim "uid" del token (para guardar quién cargó cada fecha). */
+    private static Long usuarioId(Jwt admin) {
+        Object uid = admin == null ? null : admin.getClaim("uid");
+        return uid instanceof Number n ? n.longValue() : null;
+    }
+}

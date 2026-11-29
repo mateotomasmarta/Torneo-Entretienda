@@ -18,6 +18,17 @@ public class FechaRepository extends RepositorioBase<Fecha> {
                 .setParameter("tid", tid));
     }
 
+    /** Una fecha con tienda, semana y quién la cargó, para devolverla en la API. */
+    public Optional<Fecha> buscarConDetalle(Long id) {
+        return primero(em.createQuery("""
+                        from Fecha f
+                        join fetch f.tienda
+                        join fetch f.semana
+                        left join fetch f.cargadaPor
+                        where f.id = :id""", Fecha.class)
+                .setParameter("id", id));
+    }
+
     public boolean existeTid(String tid) {
         return em.createQuery("select count(f) > 0 from Fecha f where f.tid = :tid", Boolean.class)
                 .setParameter("tid", tid)

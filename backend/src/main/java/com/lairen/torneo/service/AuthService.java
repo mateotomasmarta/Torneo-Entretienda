@@ -4,6 +4,7 @@ import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.repository.UsuarioRepository;
 import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.security.TokenService.Token;
+import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import java.util.Optional;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -33,7 +34,7 @@ public class AuthService {
      *
      * @throws CredencialesInvalidasException mismo error si el usuario no existe o la clave está mal
      */
-    @RateLimiter(name = "login")
+    @RateLimiter(name = "login", fallbackMethod = "demasiadosIntentos")
     public Token login(String username, String password) {
         Optional<Usuario> usuario = usuarios.buscarPorUsername(username);
         // se compara siempre, exista o no el usuario, para no revelar cuáles existen por el tiempo de respuesta
@@ -43,5 +44,11 @@ public class AuthService {
             throw new CredencialesInvalidasException();
         }
         return tokens.emitir(usuario.get());
+    }
+
+    /** Lo llama el rate limiter cuando no hay cupo (solo para RequestNotPermitted). */
+    @SuppressWarnings("unused")
+    private Token demasiadosIntentos(String username, String password, RequestNotPermitted e) {
+        throw new DemasiadosIntentosException();
     }
 }

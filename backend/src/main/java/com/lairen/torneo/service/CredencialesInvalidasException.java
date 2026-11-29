@@ -1,10 +1,6 @@
 package com.lairen.torneo.service;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.ResponseStatus;
-
-/** Usuario o contraseña incorrectos. Mismo error en los dos casos, a propósito. */
-@ResponseStatus(HttpStatus.UNAUTHORIZED)
+/** Usuario o contraseña incorrectos. Mismo error en los dos casos, a propósito. La API responde 401. */
 public class CredencialesInvalidasException extends RuntimeException {
 
     public CredencialesInvalidasException() {

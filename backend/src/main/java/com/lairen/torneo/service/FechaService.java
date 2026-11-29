@@ -3,6 +3,7 @@ package com.lairen.torneo.service;
 import com.lairen.torneo.client.TopDeckClient;
 import com.lairen.torneo.client.dto.TopDeckInfo;
 import com.lairen.torneo.client.dto.TopDeckTorneo;
+import com.lairen.torneo.dto.FechaResponse;
 import com.lairen.torneo.entity.EstadoFecha;
 import com.lairen.torneo.entity.Fecha;
 import com.lairen.torneo.repository.FechaRepository;
@@ -11,6 +12,7 @@ import com.lairen.torneo.service.sync.SincronizacionPersistencia;
 import com.lairen.torneo.service.sync.Tid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Alta, sincronización, fecha no jugada y borrado de fechas (RF-01 a RF-05, RF-07, RF-09).
@@ -57,6 +59,14 @@ public class FechaService {
         }
         TopDeckInfo info = topdeck.obtenerInfo(fecha.getTid());
         persistencia.aplicar(fechaId, info, traerSiEmpezo(fecha.getTid(), info));
+    }
+
+    /** Una fecha lista para devolver en la API. */
+    @Transactional(readOnly = true)
+    public FechaResponse resumen(long fechaId) {
+        return fechas.buscarConDetalle(fechaId)
+                .map(FechaResponse::de)
+                .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
     }
 
     /** La tienda no hizo su fecha esa semana (RF-09). Devuelve el id de la fecha. */

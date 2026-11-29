@@ -39,7 +39,13 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().denyAll())
-                .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(rolesDelToken())));
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint(RespuestasSeguridad.noAutenticado())
+                        .accessDeniedHandler(RespuestasSeguridad.sinPermiso()))
+                .oauth2ResourceServer(o -> o
+                        .jwt(j -> j.jwtAuthenticationConverter(rolesDelToken()))
+                        .authenticationEntryPoint(RespuestasSeguridad.noAutenticado())
+                        .accessDeniedHandler(RespuestasSeguridad.sinPermiso()));
         return http.build();
     }
 

@@ -1,0 +1,119 @@
+package com.lairen.torneo.controller;
+
+import com.lairen.torneo.client.TopDeckException;
+import com.lairen.torneo.client.TopDeckLimiteException;
+import com.lairen.torneo.client.TopDeckNoDisponibleException;
+import com.lairen.torneo.client.TorneoNoEncontradoException;
+import com.lairen.torneo.service.CredencialesInvalidasException;
+import com.lairen.torneo.service.DatoInvalidoException;
+import com.lairen.torneo.service.DemasiadosIntentosException;
+import com.lairen.torneo.service.NoEncontradoException;
+import io.github.resilience4j.ratelimiter.RequestNotPermitted;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+/**
+ * Traduce las excepciones a respuestas HTTP con formato ProblemDetail (RFC 9457):
+ * {"type", "title", "status", "detail", "instance"}, Content-Type application/problem+json.
+ *
+ * Los errores propios de Spring MVC (JSON mal formado, método no permitido, etc.) los resuelve
+ * ResponseEntityExceptionHandler con el mismo formato. Los 401/403 de Spring Security los arma
+ * RespuestasSeguridad.
+ */
+@Slf4j
+@RestControllerAdvice
+public class ManejadorErrores extends ResponseEntityExceptionHandler {
+
+    @ExceptionHandler(NoEncontradoException.class)
+    ProblemDetail noEncontrado(NoEncontradoException e) {
+        return problema(HttpStatus.NOT_FOUND, "No encontrado", e.getMessage());
+    }
+
+    @ExceptionHandler(DatoInvalidoException.class)
+    ProblemDetail datoInvalido(DatoInvalidoException e) {
+        return problema(HttpStatus.BAD_REQUEST, "Dato inválido", e.getMessage());
+    }
+
+    /** RNF-04: si TopDeck no encuentra el torneo, el link se informa como inválido. */
+    @ExceptionHandler(TorneoNoEncontradoException.class)
+    ProblemDetail linkInvalido(TorneoNoEncontradoException e) {
+        return problema(HttpStatus.BAD_REQUEST, "Link inválido",
+                "TopDeck no encontró ese torneo. Revisá el link o el TID.");
+    }
+
+    @ExceptionHandler(CredencialesInvalidasException.class)
+    ProblemDetail credenciales(CredencialesInvalidasException e) {
+        return problema(HttpStatus.UNAUTHORIZED, "No autorizado", e.getMessage());
+    }
+
+    @ExceptionHandler(DemasiadosIntentosException.class)
+    ResponseEntity<ProblemDetail> demasiadosIntentos(DemasiadosIntentosException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, "60")
+                .body(problema(HttpStatus.TOO_MANY_REQUESTS, "Demasiados intentos", e.getMessage()));
+    }
+
+    /** TopDeck caído, lento o limitándonos, después de los reintentos: es temporal. */
+    @ExceptionHandler({TopDeckNoDisponibleException.class, TopDeckLimiteException.class,
+            ResourceAccessException.class, RequestNotPermitted.class})
+    ProblemDetail topdeckNoDisponible(Exception e) {
+        log.warn("TopDeck no disponible: {}", e.getMessage());
+        return problema(HttpStatus.SERVICE_UNAVAILABLE, "TopDeck no disponible",
+                "TopDeck no responde en este momento. Probá de nuevo en unos minutos.");
+    }
+
+    /** Otros errores con TopDeck (por ejemplo, la API key rechazada): un problema de configuración nuestro. */
+    @ExceptionHandler(TopDeckException.class)
+    ProblemDetail topdeck(TopDeckException e) {
+        log.error("Error con TopDeck: {}", e.getMessage());
+        return problema(HttpStatus.SERVICE_UNAVAILABLE, "TopDeck no disponible",
+                "No se pudo consultar TopDeck. Si sigue pasando, revisar la configuración del servidor.");
+    }
+
+    /** Dos pedidos chocaron (por ejemplo, la misma fecha cargada dos veces al mismo tiempo). */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ProblemDetail conflicto(DataIntegrityViolationException e) {
+        log.warn("Conflicto de datos: {}", e.getMostSpecificCause().getMessage());
+        return problema(HttpStatus.CONFLICT, "Conflicto",
+                "Lo que se quiso guardar choca con datos existentes. Recargá y probá de nuevo.");
+    }
+
+    /** Cualquier otra cosa: 500 sin detalles internos (el detalle queda en el log). */
+    @ExceptionHandler(Exception.class)
+    ProblemDetail inesperado(Exception e) {
+        log.error("Error inesperado", e);
+        return problema(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno", "Ocurrió un error inesperado.");
+    }
+
+    /** Validación de @Valid: agrega "errores" con el mensaje de cada campo. */
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException e,
+                                                                  HttpHeaders headers, HttpStatusCode status,
+                                                                  WebRequest request) {
+        Map<String, String> errores = new LinkedHashMap<>();
+        e.getBindingResult().getFieldErrors()
+                .forEach(f -> errores.putIfAbsent(f.getField(), f.getDefaultMessage()));
+        ProblemDetail problema = problema(HttpStatus.BAD_REQUEST, "Dato inválido", "Hay campos con errores");
+        problema.setProperty("errores", errores);
+        return ResponseEntity.badRequest().body(problema);
+    }
+
+    static ProblemDetail problema(HttpStatus status, String titulo, String detalle) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(status, detalle);
+        problema.setTitle(titulo);
+        return problema;
+    }
+}

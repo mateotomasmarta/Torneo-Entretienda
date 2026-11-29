@@ -292,13 +292,36 @@ Documentación oficial: https://topdeck.gg/docs/tournaments-v2
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| POST | `/api/auth/login` | Devuelve el JWT |
-| POST | `/api/admin/semanas` | Crea una semana |
-| POST | `/api/admin/semanas/{id}/no-jugada` | Marca la fecha de una tienda como no jugada |
-| POST | `/api/admin/fechas` | Alta de fecha por link o TID |
+| POST | `/api/auth/login` | Devuelve el JWT (`{username, password}`) |
+| POST | `/api/admin/semanas` | Crea una semana (`{numero}`) |
+| DELETE | `/api/admin/semanas/{numero}` | Borra una semana, solo si está vacía |
+| POST | `/api/admin/semanas/{numero}/no-jugada` | Marca la fecha de una tienda como no jugada (`{tiendaId}`) |
+| POST | `/api/admin/fechas` | Alta de fecha por link o TID (`{link, tiendaId, semana}`) |
 | POST | `/api/admin/fechas/{id}/sync` | Re-sincroniza una fecha |
 | DELETE | `/api/admin/fechas/{id}` | Borra una fecha y sus resultados |
-| POST | `/api/admin/jugadores/merge` | Une dos jugadores |
+| POST | `/api/admin/jugadores/merge` | Une dos jugadores (`{origenId, destinoId}`); siempre al principal final |
+| POST | `/api/admin/jugadores/{id}/separar` | Deshace una unión |
+
+Las semanas se identifican por su **número** (el que ve el admin), no por id.
+
+### Errores
+
+Todos los errores usan el formato estándar **ProblemDetail** (RFC 9457, `application/problem+json`):
+
+```json
+{ "type": "about:blank", "title": "Dato inválido", "status": 400, "detail": "La semana 3 ya existe", "instance": "/api/admin/semanas" }
+```
+
+| Código | Cuándo |
+|---|---|
+| 400 | Dato inválido (con `errores` por campo si falla la validación) o link de TopDeck inválido |
+| 401 | Falta el token, es inválido o venció; o usuario/contraseña incorrectos en el login |
+| 403 | El token no tiene permiso |
+| 404 | No existe lo pedido (fecha, semana, tienda, jugador) |
+| 409 | Choque con datos existentes (por ejemplo, la misma fecha cargada dos veces a la vez) |
+| 429 | Demasiados intentos de login |
+| 503 | TopDeck no responde (después de los reintentos) |
+| 500 | Error inesperado (sin detalles; el detalle queda en el log) |
 
 ## Librerías clave del back
 
