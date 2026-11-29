@@ -148,8 +148,7 @@ class SeguridadTest {
 
     @Test
     void losGetPublicosNoPidenToken() throws Exception {
-        // todavía no existe el endpoint (llega en T9): lo importante es que no pide autenticación
-        mvc.perform(get("/api/tablas/general")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/tablas/general")).andExpect(status().isOk());
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk());
     }

@@ -179,7 +179,14 @@ public class SincronizacionPersistencia {
                         mesa.winnerId());
             }
         }
-        return new Partido(fecha, ronda, etiqueta, a, b, ganador, provisorio);
+        Partido partido = new Partido(fecha, ronda, etiqueta, a, b, ganador, provisorio);
+        partido.setMesa(mesa.numeroDeMesa());
+        partido.setEnJuego(!mesa.terminada());
+        if (ganador != null) {
+            partido.setGamesGanador(mesa.winnerGames());
+            partido.setGamesPerdedor(mesa.loserGames());
+        }
+        return partido;
     }
 
     /** Busca el jugador por su ID de TopDeck o lo crea; el nombre se actualiza con el último de TopDeck. */

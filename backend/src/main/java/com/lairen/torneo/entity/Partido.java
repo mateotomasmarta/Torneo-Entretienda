@@ -47,6 +47,20 @@ public class Partido extends EntidadBase {
     @Column(nullable = false)
     private boolean provisorio;
 
+    /** Número de mesa en TopDeck; null en la mesa de byes. */
+    private Integer mesa;
+
+    /** Games del ganador y del perdedor (1 contra 1); null en empates, byes o partidos sin terminar. */
+    @Column(name = "games_ganador")
+    private Integer gamesGanador;
+
+    @Column(name = "games_perdedor")
+    private Integer gamesPerdedor;
+
+    /** True si TopDeck todavía no tiene el resultado (así no se confunde con un empate). */
+    @Column(name = "en_juego", nullable = false)
+    private boolean enJuego;
+
     public Partido(Fecha fecha, Integer ronda, String etiquetaRonda, Jugador jugadorA, Jugador jugadorB,
                    Jugador ganador, boolean provisorio) {
         this.fecha = fecha;

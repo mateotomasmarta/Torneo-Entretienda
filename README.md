@@ -280,13 +280,18 @@ Documentación oficial: https://topdeck.gg/docs/tournaments-v2
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/api/tablas/general` | Tabla general con descartes y desempates |
+| GET | `/api/tiendas` | Las tiendas (para las pestañas) |
+| GET | `/api/tablas/general` | Tabla general con descartes y desempates (incluye la fecha en curso, marcada como provisoria) |
 | GET | `/api/tablas/tiendas/{tiendaId}` | Tabla de una tienda con su regla |
-| GET | `/api/fechas` | Listado de fechas (filtros: tienda, semana) |
-| GET | `/api/fechas/{id}` | Standing de la fecha (en vivo si está en curso) |
-| GET | `/api/jugadores/{id}` | Perfil y estadísticas del jugador |
-| GET | `/api/jugadores/{id}/partidos?tienda=&fecha=` | Enfrentamientos filtrados |
+| GET | `/api/fechas?tienda=&semana=&estado=` | Listado de fechas, la más reciente primero (`estado=EN_CURSO` para las fechas en vivo) |
+| GET | `/api/fechas/{id}` | Standing de TopDeck con el récord de cada jugador y las rondas con sus mesas (en vivo si está en curso) |
+| GET | `/api/jugadores?buscar=` | Buscador por nombre, sin importar mayúsculas ni acentos (máximo 20) |
+| GET | `/api/jugadores/{id}` | Perfil: posición y total general, promedio de oponente, récord y % de victorias, puntos por tienda (brutos y en cada tabla) e historial con las fechas descartadas |
+| GET | `/api/jugadores/{id}/partidos?tienda=&fecha=` | Enfrentamientos filtrados, con rival, mesa y games |
 | GET | `/api/jugadores/{id}/vs/{rivalId}` | Cara a cara |
+
+- Las cuentas unidas (merge) se muestran siempre como su jugador principal. El perfil de una cuenta unida devuelve el del principal (con su `id`).
+- El récord cuenta victorias, derrotas y empates; los byes van aparte y los partidos en juego no cuentan.
 
 ### Admin (JWT)
 

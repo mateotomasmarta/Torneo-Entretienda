@@ -25,6 +25,28 @@ public class PartidoRepository extends RepositorioBase<Partido> {
                 .getResultList();
     }
 
+    /**
+     * Todos los partidos en los que jugó alguna de estas cuentas (un jugador y las unidas a él),
+     * con fecha, tienda, semana y jugadores ya cargados. Lo más reciente primero.
+     */
+    public List<Partido> listarDeJugadores(Collection<Long> jugadorIds) {
+        if (jugadorIds.isEmpty()) {
+            return List.of();
+        }
+        return em.createQuery("""
+                        from Partido p
+                        join fetch p.fecha f
+                        join fetch f.tienda
+                        join fetch f.semana s
+                        join fetch p.jugadorA a
+                        left join fetch p.jugadorB b
+                        left join fetch p.ganador
+                        where a.id in :ids or b.id in :ids
+                        order by s.numero desc, f.dia desc nulls last, f.id desc, p.ronda desc, p.id""", Partido.class)
+                .setParameter("ids", jugadorIds)
+                .getResultList();
+    }
+
     /** Partidos de varias fechas de una vez (para el cara a cara de las tablas). */
     public List<Partido> listarPorFechas(Collection<Long> fechaIds) {
         if (fechaIds.isEmpty()) {
