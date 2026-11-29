@@ -393,14 +393,14 @@ En el `<head>` del HTML exportado, Stitch suele incluir la configuración de Tai
 
 | Variable | Uso |
 |---|---|
-| `SPRING_DATASOURCE_URL` | URL JDBC del Session Pooler de Supabase (`jdbc:postgresql://...pooler.supabase.com:5432/postgres`) |
+| `SPRING_DATASOURCE_URL` | URL JDBC del Session Pooler de Supabase (`jdbc:postgresql://...pooler.supabase.com:5432/postgres`). Obligatoria en producción: el jar no incluye el Postgres de Docker Compose de desarrollo. La app usa como máximo 5 conexiones |
 | `SPRING_DATASOURCE_USERNAME` | Usuario de la base |
 | `SPRING_DATASOURCE_PASSWORD` | Contraseña de la base |
 | `TOPDECK_API_KEY` | API key de TopDeck |
 | `JWT_SECRET` | Clave para firmar los tokens (HS256). Obligatoria, mínimo 32 caracteres: sin ella la app no arranca |
 | `ADMIN1_USER` / `ADMIN1_PASS` | Primer admin. Se crea al arrancar; si cambia la contraseña, se actualiza en el próximo arranque |
 | `ADMIN2_USER` / `ADMIN2_PASS` | Segundo admin (opcional: si faltan las variables, se saltea) |
-| `FRONT_URL` | Dominio del front, para CORS |
+| `FRONT_URL` | Dominio(s) del front permitidos por CORS, separados por coma (por ejemplo `https://torneo-lairen.vercel.app`). Por defecto `http://localhost:5173` (Vite en desarrollo) |
 | `PORT` | Lo asigna Render (`server.port=${PORT:8080}`) |
 | `JAVA_TOOL_OPTIONS` | Por ejemplo `-Xmx300m`, para entrar en la RAM del free tier |
 

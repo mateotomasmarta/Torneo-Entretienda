@@ -9,6 +9,9 @@ spring:
     clients:
       connect-timeout: 5s
       read-timeout: 15s
+  datasource:
+    hikari:
+      maximum-pool-size: 5   # alcanza para este tráfico y deja margen en el pooler de Supabase free
   jpa:
     open-in-view: false
     hibernate:
@@ -32,11 +35,18 @@ management:
       probes:
         enabled: true
 
+# Swagger queda visible también en producción: no expone secretos (README, librerías clave)
 springdoc:
+  api-docs:
+    enabled: true
   swagger-ui:
+    enabled: true
     path: /swagger-ui.html
 
 torneo:
+  # Dominios del front que pueden llamar a la API (CORS), separados por coma.
+  # Por defecto, el servidor de desarrollo de Vite.
+  front-url: ${FRONT_URL:http://localhost:5173}
   juego: "Lairen: La Historia"            # exacto, distingue mayúsculas (RES-05)
   zona-horaria: America/Argentina/Buenos_Aires
   sync:
