@@ -76,7 +76,7 @@ export function StandingFecha({ standing, cruces, enCurso, titulo }: {
                   <span className="font-label-sm text-label-sm text-outline"> pts</span>
                 </td>
                 <td className="py-3 px-4 text-center datos">
-                  <span className="px-2 py-0.5 bg-surface-container font-label-md text-label-md text-on-surface">{textoRecord(f.record)}</span>
+                  <span className="px-2 py-0.5 bg-surface-container font-label-md text-label-md text-on-surface whitespace-nowrap">{textoRecord(f.record)}</span>
                   {f.record.byes > 0 && <span className="block font-body-sm text-body-sm text-outline mt-0.5">+{f.record.byes} bye</span>}
                 </td>
                 <td className="py-3 px-4 text-right font-body-md text-body-md text-on-surface-variant datos">{porcentaje(f.datoOponente)}</td>
