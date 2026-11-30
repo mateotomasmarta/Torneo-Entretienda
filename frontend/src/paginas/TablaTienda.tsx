@@ -1,13 +1,13 @@
 // Pantalla 2, tabla de tienda: design/stitch/tabla_de_tienda_antigua (desktop) y _mobile, con el color y el
 // logo de cada tienda. En lugar del "Ecosistema" y el "Duelo estelar" (el back no tiene esos datos) va el
 // historial de fechas de la tienda. Sin puntos brutos, récord ni estatus: las tablas no los traen.
+// Sin pestañas: para cambiar de tienda se usa el menú "Tiendas" del header o de la barra inferior.
 
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { ApiError } from '../api/cliente'
 import { useFechas, useTablaTienda, useTiendas } from '../api/consultas'
 import type { Fecha, FilaTabla, Tabla, Tienda } from '../api/tipos'
-import { PestanasTabla } from '../componentes/PestanasTabla'
 import { useIdParam, useTitulo } from '../layout/useTitulo'
 import { REGLAS_COMUNES_TIENDA, REGLAS_TIENDA } from '../torneo/reglas'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
@@ -24,7 +24,6 @@ export function TablaTienda() {
   const tienda = tiendas?.find((t) => t.id === tiendaId)
   const tabla = useTablaTienda(tienda?.id)
   const { data: fechas } = useFechas(tienda ? { tienda: tienda.id } : {})
-  const navegar = useNavigate()
   useTitulo(tienda ? `Tabla de ${tienda.nombre}` : 'Tabla de tienda')
 
   if (cargandoTiendas) return <Cargando />
@@ -49,9 +48,6 @@ export function TablaTienda() {
             Temporada I / <span className={h.texto}>{tienda.nombre}</span>
           </span>
         </div>
-
-        <PestanasTabla tiendas={tiendas ?? []} activa={tienda.id}
-          elegir={(id) => navegar(id === null ? '/' : `/tiendas/${id}`)} />
 
         <Encabezado tienda={tienda} h={h} tabla={tabla.data} fechas={deLaTienda} />
       </section>

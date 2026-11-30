@@ -47,9 +47,10 @@ describe('Cara a cara', () => {
     expect(await within(comparacion).findByText('68.4%')).toBeInTheDocument()
   })
 
-  it('"Dar vuelta" invierte los lados', async () => {
+  it('no tiene el botón "Dar vuelta"', async () => {
     renderizarEn('/jugadores/1/vs/2')
-    expect(await screen.findByRole('link', { name: /Dar vuelta/ })).toHaveAttribute('href', '/jugadores/2/vs/1')
+    await screen.findByLabelText('Marcador')
+    expect(screen.queryByRole('link', { name: /Dar vuelta/ })).not.toBeInTheDocument()
   })
 
   it('si nunca se enfrentaron lo avisa', async () => {

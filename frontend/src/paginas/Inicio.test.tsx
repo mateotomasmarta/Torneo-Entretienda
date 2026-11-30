@@ -22,6 +22,20 @@ describe('Inicio', () => {
     expect(screen.getAllByRole('link', { name: /Rodrigo Alarcón/ })[0]).toHaveAttribute('href', '/jugadores/1')
   })
 
+  it('el podio marca oro, plata y bronce', async () => {
+    renderizarEn('/')
+    const podio = await screen.findByRole('region', { name: 'Podio' })
+    // en jsdom se renderizan la versión desktop y la mobile; se mira la de desktop (las primeras 3)
+    const [oro, plata, bronce] = await within(podio).findAllByRole('link')
+    expect(oro).toHaveAccessibleName('1° Rodrigo Alarcón, 36 puntos')
+    expect(oro).toHaveTextContent('Oro')
+    expect(oro).toHaveAttribute('href', '/jugadores/1')
+    expect(plata).toHaveAccessibleName('2° Ignacio Valdés, 33 puntos')
+    expect(plata).toHaveTextContent('Plata')
+    expect(bronce).toHaveAccessibleName('3° Sofía Bravo, 31 puntos')
+    expect(bronce).toHaveTextContent('Bronce')
+  })
+
   it('los empatados comparten posición', async () => {
     renderizarEn('/')
     const filas = within(await screen.findByRole('table')).getAllByRole('row').slice(1)

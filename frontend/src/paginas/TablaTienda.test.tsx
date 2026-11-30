@@ -11,7 +11,6 @@ describe('Tabla de tienda', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Tabla de Antigua' })).toBeInTheDocument()
     expect(screen.getByText('Regla de la tienda').parentElement).toHaveTextContent('Se descartan las 2 peores fechas.')
     expect(document.querySelector('img[src="/tiendas/antigua.png"]')).not.toBeNull()
-    expect(screen.getByRole('tab', { name: 'Antigua' })).toHaveAttribute('aria-selected', 'true')
     const filas = within(await screen.findByRole('table')).getAllByRole('row').slice(1)
     expect(screen.getByText('Provisoria: hay una fecha en curso')).toBeInTheDocument()
     expect(filas).toHaveLength(7)
@@ -25,7 +24,7 @@ describe('Tabla de tienda', () => {
     renderizarEn('/tiendas/3')
     expect(await screen.findByRole('heading', { level: 1, name: 'Tabla de Card Citadel' })).toBeInTheDocument()
     expect(document.querySelector('img[src="/tiendas/citadel.png"]')).not.toBeNull()
-    expect(screen.getByRole('tab', { name: 'Card Citadel' }).className).toContain('bg-citadel')
+    expect(screen.getByText('Regla de la tienda').className).toContain('text-citadel-claro')
   })
 
   it('muestra la próxima fecha en hora argentina', async () => {
@@ -54,12 +53,15 @@ describe('Tabla de tienda', () => {
     expect(screen.getByText('Nadie coincide con ese nombre')).toBeInTheDocument()
   })
 
-  it('las pestañas llevan a las otras tiendas y "General" al inicio', async () => {
+  it('no tiene pestañas: se cambia de tienda desde el menú "Tiendas"', async () => {
     const { router } = renderizarEn('/tiendas/2')
-    await userEvent.click(await screen.findByRole('tab', { name: 'Magic Dealers' }))
+    await screen.findByRole('heading', { level: 1, name: 'Tabla de Antigua' })
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+    await userEvent.click(screen.getAllByRole('button', { name: /tiendas/i })[0])
+    const menu = screen.getByRole('navigation', { name: 'Tablas por tienda' })
+    await userEvent.click(within(menu).getByRole('link', { name: /Magic Dealers/ }))
     expect(router.state.location.pathname).toBe('/tiendas/1')
-    await userEvent.click(screen.getByRole('tab', { name: 'General' }))
-    expect(router.state.location.pathname).toBe('/')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tabla de Magic Dealers' })).toBeInTheDocument()
   })
 
   it('el calendario lista las fechas de la tienda', async () => {

@@ -1,6 +1,7 @@
 // Pantalla 6, cara a cara: design/stitch/cara_a_cara_comparador_de_jugadores.
 // Marcador de victorias y empates entre los dos, comparación general y el historial de sus partidos.
-// Cada partido es a un juego: sin marcador de games. Sin foto, arquetipo, DCI ni racha (el back no los tiene).
+// Cada partido es a un juego: sin marcador de games. Sin foto, arquetipo, DCI ni racha (el back no los tiene),
+// y sin botón para dar vuelta los lados.
 // Colores de cada lado: oro para el jugador, plata para el rival.
 
 import type { ReactNode } from 'react'
@@ -53,14 +54,10 @@ function Contenido({ datos }: { datos: Datos }) {
   return (
     <div className="flex flex-col w-full">
       <div className="w-full bg-surface-container-lowest">
-        <div className="contenedor py-3 flex items-center justify-between gap-space-sm">
+        <div className="contenedor py-3">
           <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">
             <span className="text-primary-container">● Cara a cara</span> / Temporada I
           </span>
-          <Link to={`/jugadores/${rival.jugador.id}/vs/${jugador.jugador.id}`}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-container-low hover:bg-surface-container font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant hover:text-on-surface transition-colors">
-            <Icono nombre="swap_horiz" className="text-[16px]" /> Dar vuelta
-          </Link>
         </div>
       </div>
 

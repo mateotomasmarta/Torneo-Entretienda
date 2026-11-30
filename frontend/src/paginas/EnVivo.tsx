@@ -1,6 +1,7 @@
 // Pantalla 3, En vivo: design/stitch/torneo_en_vivo (desktop) y torneo_en_vivo_mobile.
 // La fecha en curso con su standing y sus mesas, que se actualizan solos cada minuto.
 // Sin la columna "Duelo en vivo / Sede / Otras mesas relevantes", y sin games ni BO3: cada mesa es a un partido.
+// Solo aparece la tienda que está jugando (no las otras de la semana).
 
 import { Link, useSearchParams } from 'react-router'
 import { useFecha, useFechas, useFechasEnCurso, useTiendas } from '../api/consultas'
@@ -12,7 +13,6 @@ import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 import { haceCuanto, momentoArgentina } from '../ui/formato'
 import { Icono } from '../ui/Icono'
 import { LogoTienda } from '../ui/LogoTienda'
-import { heraldica } from '../ui/tiendas'
 
 export function EnVivo() {
   useTitulo('En vivo')
@@ -62,7 +62,7 @@ export function EnVivo() {
         </div>
       </div>
 
-      <FechasDeLaSemana fecha={fecha} enCurso={enCurso.data ?? []} detalle={detalle.data}
+      <TiendasEnVivo fecha={fecha} enCurso={enCurso.data ?? []} detalle={detalle.data}
         elegir={(id) => setParams({ fecha: String(id) }, { replace: true, preventScrollReset: true })} />
 
       {/* Aviso */}
@@ -88,28 +88,24 @@ export function EnVivo() {
   )
 }
 
-/** Tarjetas de las tres tiendas en la semana de la fecha en vivo: en vivo, programada o concluida. */
-function FechasDeLaSemana({ fecha, enCurso, detalle, elegir }: {
+/** Solo las tiendas que están jugando ahora (si hay más de una, se elige cuál ver). */
+function TiendasEnVivo({ fecha, enCurso, detalle, elegir }: {
   fecha: Fecha
   enCurso: Fecha[]
   detalle: FechaDetalle | undefined
   elegir: (id: number) => void
 }) {
   const { data: tiendas = [] } = useTiendas()
-  const { data: deLaSemana = [] } = useFechas({ semana: fecha.semana })
-
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 gap-space-sm">
-      {tiendas.map((t) => {
-        const f = deLaSemana.find((x) => x.tiendaId === t.id)
-        if (f?.estado === 'EN_CURSO') {
-          const actual = f.id === fecha.id
-          return (
-            <TarjetaEnVivo key={t.id} tienda={t} fecha={f} elegida={actual} detalle={actual ? detalle : undefined}
-              elegir={enCurso.length > 1 ? () => elegir(f.id) : undefined} />
-          )
-        }
-        return <TarjetaTienda key={t.id} tienda={t} fecha={f} />
+    <div className={`grid grid-cols-1 gap-space-sm ${enCurso.length > 1 ? 'md:grid-cols-2 lg:grid-cols-3' : ''}`}>
+      {enCurso.map((f) => {
+        const tienda = tiendas.find((t) => t.id === f.tiendaId)
+        if (!tienda) return null
+        const actual = f.id === fecha.id
+        return (
+          <TarjetaEnVivo key={f.id} tienda={tienda} fecha={f} elegida={actual} detalle={actual ? detalle : undefined}
+            elegir={enCurso.length > 1 ? () => elegir(f.id) : undefined} />
+        )
       })}
     </div>
   )
@@ -148,66 +144,13 @@ function TarjetaEnVivo({ tienda, fecha, elegida, detalle, elegir }: {
       </span>
     </>
   )
-  const clase = `col-span-2 md:col-span-1 order-first md:order-none relative overflow-hidden p-space-md flex flex-col gap-space-sm bg-surface-container-low border ${
+  const clase = `relative overflow-hidden p-space-md flex flex-col gap-space-sm bg-surface-container-low border ${
     elegida ? 'border-primary-container shadow-brasa' : 'border-transparent'
   }`
   return elegir ? (
     <button type="button" onClick={elegir} aria-pressed={elegida} className={`${clase} text-left`}>{contenido}</button>
   ) : (
     <div className={clase}>{contenido}</div>
-  )
-}
-
-function TarjetaTienda({ tienda, fecha }: { tienda: Tienda; fecha: Fecha | undefined }) {
-  const h = heraldica(tienda.regla)
-  if (!fecha) {
-    return (
-      <div className="p-space-sm md:p-space-md flex flex-col gap-space-sm bg-surface-container-low opacity-70">
-        <Encabezado tienda={tienda} etiqueta="Sin cargar" claseEtiqueta="bg-surface-container text-outline" />
-        <span className="font-body-md text-body-md text-outline">Todavía no se cargó su fecha de esta semana.</span>
-      </div>
-    )
-  }
-  if (fecha.estado === 'PROXIMA') {
-    const m = fecha.inicio ? momentoArgentina(fecha.inicio) : null
-    return (
-      <div className="p-space-sm md:p-space-md flex flex-col gap-space-sm bg-surface-container-low">
-        <Encabezado tienda={tienda} etiqueta="Programada" claseEtiqueta="bg-surface-container text-secondary" />
-        <span className="hidden md:block font-headline-sm text-headline-sm text-on-surface">Semana {fecha.semana}</span>
-        <span className="flex items-center gap-2 bg-surface-container-lowest px-3 py-2 font-label-md text-label-md text-on-surface-variant">
-          <Icono nombre="schedule" className={`text-[18px] ${h.texto}`} />
-          {m ? (<><span className="md:hidden">{m.dia.slice(0, 3)} {m.fecha} · {m.hora}</span><span className="hidden md:inline">Empieza el {m.dia.toLowerCase()} {m.fecha} a las {m.hora} hs</span></>) : 'Sin horario'}
-        </span>
-      </div>
-    )
-  }
-  if (fecha.estado === 'NO_JUGADA') {
-    return (
-      <div className="p-space-sm md:p-space-md flex flex-col gap-space-sm bg-surface-container-low opacity-70">
-        <Encabezado tienda={tienda} etiqueta="No se jugó" claseEtiqueta="bg-surface-container text-outline" />
-        <span className="hidden md:block font-headline-sm text-headline-sm text-on-surface">Semana {fecha.semana}</span>
-        <span className="hidden md:block font-body-md text-body-md text-outline">Vale 0 para todos en la general.</span>
-      </div>
-    )
-  }
-  return <TarjetaConcluida tienda={tienda} fecha={fecha} />
-}
-
-function TarjetaConcluida({ tienda, fecha }: { tienda: Tienda; fecha: Fecha }) {
-  const { data } = useFecha(fecha.id)
-  const ganador = data?.standing[0]
-  return (
-    <Link to={`/fechas/${fecha.id}`} className="p-space-sm md:p-space-md flex flex-col gap-space-sm bg-surface-container-low hover:bg-surface-container transition-colors">
-      <Encabezado tienda={tienda} etiqueta="Concluida" claseEtiqueta="bg-surface-container text-outline" />
-      <span className="hidden md:block font-headline-sm text-headline-sm text-on-surface">Semana {fecha.semana} • Finalizada</span>
-      <span className="flex items-center justify-between gap-2 bg-surface-container-lowest px-3 py-2 font-label-md text-label-md text-on-surface-variant">
-        <span className="flex items-center gap-2 min-w-0">
-          <Icono nombre="emoji_events" className="text-[18px] text-secondary" />
-          <span className="truncate">{ganador ? `Ganó ${ganador.jugador.nombre}` : 'Resultados'}</span>
-        </span>
-        <span className="hidden md:inline font-label-sm text-label-sm uppercase tracking-widest text-outline shrink-0">Ver ›</span>
-      </span>
-    </Link>
   )
 }
 

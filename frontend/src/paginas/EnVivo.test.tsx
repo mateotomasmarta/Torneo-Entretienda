@@ -1,8 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
-import { DETALLE_EN_CURSO, detalleDeFecha } from '../mocks/datos'
+import { DETALLE_EN_CURSO } from '../mocks/datos'
 import { textoRecord } from '../torneo/fecha'
 import { renderizarEn } from '../test/renderizar'
 import { FECHAS, servidor, url } from '../test/servidor'
@@ -70,15 +70,14 @@ describe('En vivo', () => {
     expect(screen.getByRole('region', { name: 'Standing' }).className).toContain('hidden')
   })
 
-  it('muestra las otras tiendas de la semana: concluida con su ganador y programada con su horario', async () => {
+  it('muestra solo la tienda que está jugando, no las otras de la semana', async () => {
     renderizarEn('/en-vivo')
-    const ganadorDealers = detalleDeFecha(9)!.standing[0].jugador.nombre
-    const concluida = (await screen.findByText('Concluida')).closest('a')!
-    expect(concluida).toHaveAttribute('href', '/fechas/9')
-    await waitFor(() => expect(concluida).toHaveTextContent(`Ganó ${ganadorDealers}`))
-    const programada = screen.getByText('Programada').closest('div')!.parentElement!
-    expect(programada).toHaveTextContent('Card Citadel')
-    expect(programada).toHaveTextContent('19:00')
+    await screen.findByRole('list', { name: 'Mesas de Ronda 3' })
+    expect(screen.getByText('● En vivo').closest('div')!.parentElement).toHaveTextContent('Antigua')
+    expect(screen.queryByText('Concluida')).not.toBeInTheDocument()
+    expect(screen.queryByText('Programada')).not.toBeInTheDocument()
+    expect(screen.queryByText('Magic Dealers')).not.toBeInTheDocument()
+    expect(screen.queryByText('Card Citadel')).not.toBeInTheDocument()
   })
 
   it('sin fecha en curso avisa, dice cuál es la próxima y lleva a la última', async () => {
