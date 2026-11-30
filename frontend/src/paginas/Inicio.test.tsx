@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { renderizarEn } from '../test/renderizar'
+import { DETALLE_EN_CURSO } from '../mocks/datos'
 import { FECHAS, servidor, TABLA_GENERAL, url } from '../test/servidor'
 
 // En jsdom no hay CSS: las versiones desktop y mobile se renderizan las dos. Por eso se busca dentro de
@@ -50,7 +51,8 @@ describe('Inicio', () => {
     const banner = await screen.findByRole('region', { name: 'Fecha en vivo' })
     expect(await within(banner).findByText(/Ronda 3/)).toBeInTheDocument()
     expect(banner).toHaveTextContent('Antigua')
-    expect(banner).toHaveTextContent('3 mesas en juego')
+    const enJuego = DETALLE_EN_CURSO.rondas.at(-1)!.partidos.filter((p) => p.resultado === 'EN_JUEGO').length
+    expect(banner).toHaveTextContent(`${enJuego} mesas en juego`)
     expect(within(banner).getByRole('link')).toHaveAttribute('href', '/en-vivo')
   })
 

@@ -3,7 +3,7 @@
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
 import type { EstadoFecha } from '../api/tipos'
-import { DETALLE_EN_CURSO, FECHAS, TABLA_GENERAL, TABLAS_TIENDA, TIENDAS } from './datos'
+import { detalleDeFecha, FECHAS, TABLA_GENERAL, TABLAS_TIENDA, TIENDAS } from './datos'
 
 export const url = (ruta: string) => API_URL + ruta
 
@@ -36,9 +36,8 @@ export function crearHandlers(espera = 0) {
     }),
     http.get(url('/api/fechas/:id'), async ({ params }) => {
       await esperar()
-      return Number(params.id) === DETALLE_EN_CURSO.fecha.id
-        ? HttpResponse.json(DETALLE_EN_CURSO)
-        : noEncontrado(`No existe la fecha ${params.id}`)
+      const detalle = detalleDeFecha(Number(params.id))
+      return detalle ? HttpResponse.json(detalle) : noEncontrado(`No existe la fecha ${params.id}`)
     }),
   ]
 }

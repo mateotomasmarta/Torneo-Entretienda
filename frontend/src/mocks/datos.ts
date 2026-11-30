@@ -1,7 +1,7 @@
 // Datos de ejemplo para desarrollar sin el back (npm run dev:mock) y para los tests.
 // Inventados: no son jugadores reales.
 
-import type { Fecha, FechaDetalle, FilaTabla, Tabla, Tienda } from '../api/tipos'
+import type { Balance, Fecha, FechaDetalle, FilaStanding, FilaTabla, JugadorRef, Partido, Ronda, Tabla, Tienda } from '../api/tipos'
 
 export const TIENDAS: Tienda[] = [
   { id: 1, nombre: 'Magic Dealers', regla: 'DEALERS' },
@@ -76,22 +76,84 @@ export const FECHAS: Fecha[] = [
   fecha(1, 1, 1, '2026-11-02', 'TERMINADA'),
 ]
 
-const ref = (i: number) => ({ id: i, nombre: NOMBRES[i - 1] })
+// ------------------------------------------------------------ detalle de fechas
 
-export const DETALLE_EN_CURSO: FechaDetalle = {
-  fecha: FECHAS.find((f) => f.estado === 'EN_CURSO')!,
-  rondaActual: 3,
-  standing: [],
-  rondas: [
-    { ronda: 1, etiqueta: '1', partidos: [] },
-    { ronda: 2, etiqueta: '2', partidos: [] },
-    {
-      ronda: 3, etiqueta: '3', partidos: [
-        { mesa: 1, jugadorA: ref(1), jugadorB: ref(2), ganadorId: null, resultado: 'EN_JUEGO', gamesGanador: null, gamesPerdedor: null },
-        { mesa: 2, jugadorA: ref(3), jugadorB: ref(4), ganadorId: 3, resultado: 'VICTORIA', gamesGanador: 2, gamesPerdedor: 1 },
-        { mesa: 3, jugadorA: ref(5), jugadorB: ref(6), ganadorId: null, resultado: 'EN_JUEGO', gamesGanador: null, gamesPerdedor: null },
-        { mesa: 4, jugadorA: ref(7), jugadorB: ref(8), ganadorId: null, resultado: 'EN_JUEGO', gamesGanador: null, gamesPerdedor: null },
-      ],
-    },
-  ],
+const ref = (i: number): JugadorRef => ({ id: i, nombre: NOMBRES[i - 1] })
+
+/** Pseudoaleatorio con semilla: los mismos datos en cada carga. */
+function aleatorio(semilla: number) {
+  let a = semilla
+  return () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
 }
+
+/**
+ * Arma el detalle de una fecha como el que devuelve el back: rondas suizas a un partido (1 contra 1),
+ * bye si son impares, y el standing con puntos (3 por victoria o bye, 1 por empate) y récord.
+ * @param enCurso la última ronda queda con mesas en juego
+ */
+function generarDetalle(f: Fecha, cantidad: number, rondas: number, enCurso: boolean): FechaDetalle {
+  const azar = aleatorio(f.id * 7919)
+  const ids = Array.from({ length: cantidad }, (_, i) => i + 1)
+  const puntos = new Map(ids.map((id) => [id, 0]))
+  const record = new Map<number, Balance>(ids.map((id) => [id, { victorias: 0, derrotas: 0, empates: 0, byes: 0 }]))
+  const omw = new Map(ids.map((id) => [id, Math.round((0.35 + azar() * 0.35) * 1e4) / 1e4]))
+  const sumar = (id: number, campo: keyof Balance, pts: number) => {
+    record.get(id)![campo]++
+    puntos.set(id, puntos.get(id)! + pts)
+  }
+
+  const listaRondas: Ronda[] = []
+  for (let r = 1; r <= rondas; r++) {
+    const ultima = r === rondas
+    const orden = [...ids].sort((a, b) => puntos.get(b)! - puntos.get(a)! || azar() - 0.5)
+    const partidos: Partido[] = []
+    for (let m = 0; m + 1 < orden.length; m += 2) {
+      const [a, b] = [orden[m], orden[m + 1]]
+      const tirada = azar()
+      const base = { mesa: m / 2 + 1, jugadorA: ref(a), jugadorB: ref(b), gamesGanador: null, gamesPerdedor: null }
+      if (enCurso && ultima && tirada < 0.6) {
+        partidos.push({ ...base, ganadorId: null, resultado: 'EN_JUEGO' })
+      } else if (tirada < 0.68) {
+        partidos.push({ ...base, ganadorId: null, resultado: 'EMPATE' })
+        sumar(a, 'empates', 1)
+        sumar(b, 'empates', 1)
+      } else if (tirada < 0.84) {
+        partidos.push({ ...base, ganadorId: a, resultado: 'VICTORIA' })
+        sumar(a, 'victorias', 3)
+        sumar(b, 'derrotas', 0)
+      } else {
+        partidos.push({ ...base, ganadorId: b, resultado: 'DERROTA' })
+        sumar(b, 'victorias', 3)
+        sumar(a, 'derrotas', 0)
+      }
+    }
+    if (orden.length % 2 === 1) {
+      const conBye = orden.at(-1)!
+      partidos.push({ mesa: null, jugadorA: ref(conBye), jugadorB: null, ganadorId: conBye, resultado: 'BYE', gamesGanador: null, gamesPerdedor: null })
+      sumar(conBye, 'byes', 3)
+    }
+    listaRondas.push({ ronda: r, etiqueta: String(r), partidos })
+  }
+
+  const standing: FilaStanding[] = [...ids]
+    .sort((a, b) => puntos.get(b)! - puntos.get(a)! || omw.get(b)! - omw.get(a)!)
+    .map((id, i) => ({ posicion: i + 1, jugador: ref(id), puntos: puntos.get(id)!, datoOponente: omw.get(id)!, record: record.get(id)! }))
+
+  return { fecha: f, rondaActual: rondas, standing, rondas: listaRondas }
+}
+
+/** Detalle de cualquier fecha de los datos de ejemplo (undefined si no existe). */
+export function detalleDeFecha(id: number): FechaDetalle | undefined {
+  const f = FECHAS.find((x) => x.id === id)
+  if (!f) return undefined
+  if (f.estado === 'NO_JUGADA' || f.estado === 'PROXIMA') return { fecha: f, rondaActual: null, standing: [], rondas: [] }
+  if (f.estado === 'EN_CURSO') return generarDetalle(f, 15, 3, true)
+  return generarDetalle(f, 12 + (f.id % 4), 4, false)
+}
+
+export const DETALLE_EN_CURSO: FechaDetalle = detalleDeFecha(FECHAS.find((f) => f.estado === 'EN_CURSO')!.id)!

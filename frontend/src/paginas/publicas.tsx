@@ -4,9 +4,6 @@ import { PantallaPendiente } from './PantallaPendiente'
 
 
 
-export function EnVivo() {
-  return <PantallaPendiente titulo="En vivo" stitch={['torneo_en_vivo', 'torneo_en_vivo_mobile']} />
-}
 
 export function Fechas() {
   return <PantallaPendiente titulo="Fechas" stitch={['torneo_en_vivo']} />

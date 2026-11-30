@@ -112,7 +112,7 @@ describe('panel admin', () => {
     await userEvent.type(screen.getByLabelText('Contraseña'), 'clave')
     await userEvent.click(screen.getByRole('button', { name: /ingresar/i }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/semanas'))
-    expect(screen.getByRole('button', { name: /salir/i })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /salir/i })).toBeInTheDocument()
   })
 
   it('credenciales incorrectas muestran el error', async () => {

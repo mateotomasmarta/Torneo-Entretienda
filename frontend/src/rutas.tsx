@@ -5,7 +5,8 @@ import { AdminFechas, AdminJugadores, AdminSemanas } from './paginas/admin/secci
 import { Login } from './paginas/admin/Login'
 import { ErrorDeRuta, NoEncontrada } from './paginas/Errores'
 import { Inicio } from './paginas/Inicio'
-import { Buscar, CaraACara, DetalleFecha, EnVivo, Fechas, Perfil } from './paginas/publicas'
+import { EnVivo } from './paginas/EnVivo'
+import { Buscar, CaraACara, DetalleFecha, Fechas, Perfil } from './paginas/publicas'
 import { TablaTienda } from './paginas/TablaTienda'
 
 /**
