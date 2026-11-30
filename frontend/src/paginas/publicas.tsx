@@ -1,17 +1,6 @@
-// Pantallas públicas. Por ahora son lugares reservados: se arman una por una a partir de Stitch.
+// Pantallas públicas que todavía son lugares reservados: se arman una por una a partir de Stitch.
 
 import { PantallaPendiente } from './PantallaPendiente'
-
-
-
-
-export function Fechas() {
-  return <PantallaPendiente titulo="Fechas" stitch={['torneo_en_vivo']} />
-}
-
-export function DetalleFecha() {
-  return <PantallaPendiente titulo="Detalle de fecha" stitch={['torneo_en_vivo', 'torneo_en_vivo_mobile']} />
-}
 
 export function Buscar() {
   return <PantallaPendiente titulo="Buscar jugador" stitch={['buscador_de_jugadores', 'buscador_de_jugadores_mobile']} />

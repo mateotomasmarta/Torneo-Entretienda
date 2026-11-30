@@ -82,12 +82,13 @@ export function useFechasEnCurso() {
   return useFechas({ estado: 'EN_CURSO' }, { enVivo: true })
 }
 
+/** Detalle de una fecha. Si está en curso se refresca sola (o siempre, con enVivo). */
 export function useFecha(id: number | undefined, { enVivo = false } = {}) {
   return useQuery({
     queryKey: claves.fecha(id ?? 0),
     queryFn: ({ signal }) => api.fecha(id!, { signal }),
     enabled: id !== undefined,
-    refetchInterval: enVivo ? REFRESCO_EN_VIVO_MS : false,
+    refetchInterval: (q) => (enVivo || q.state.data?.fecha.estado === 'EN_CURSO' ? REFRESCO_EN_VIVO_MS : false),
   })
 }
 

@@ -6,7 +6,9 @@ import { Login } from './paginas/admin/Login'
 import { ErrorDeRuta, NoEncontrada } from './paginas/Errores'
 import { Inicio } from './paginas/Inicio'
 import { EnVivo } from './paginas/EnVivo'
-import { Buscar, CaraACara, DetalleFecha, Fechas, Perfil } from './paginas/publicas'
+import { DetalleFecha } from './paginas/DetalleFecha'
+import { Fechas } from './paginas/Fechas'
+import { Buscar, CaraACara, Perfil } from './paginas/publicas'
 import { TablaTienda } from './paginas/TablaTienda'
 
 /**

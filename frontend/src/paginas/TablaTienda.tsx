@@ -12,6 +12,7 @@ import { useIdParam, useTitulo } from '../layout/useTitulo'
 import { REGLAS_COMUNES_TIENDA, REGLAS_TIENDA } from '../torneo/reglas'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 import { diaCorto, inicial, momentoArgentina, porcentaje, romano } from '../ui/formato'
+import { EstadoFecha } from '../ui/EstadoFecha'
 import { Icono } from '../ui/Icono'
 import { LogoTienda } from '../ui/LogoTienda'
 import { heraldica, type Heraldica } from '../ui/tiendas'
@@ -305,13 +306,6 @@ function FilaDesktop({ fila, h, total }: { fila: FilaTabla; h: Heraldica; total:
   )
 }
 
-const ESTADOS: Record<Fecha['estado'], { texto: string; clase: string }> = {
-  EN_CURSO: { texto: 'En vivo', clase: 'text-primary-container' },
-  TERMINADA: { texto: 'Terminada', clase: 'text-on-surface-variant' },
-  PROXIMA: { texto: 'Próxima', clase: 'text-secondary' },
-  NO_JUGADA: { texto: 'No se jugó', clase: 'text-outline' },
-}
-
 function FechasDeTienda({ tienda, fechas, h }: { tienda: Tienda; fechas: Fecha[]; h: Heraldica }) {
   return (
     <div className="flex flex-col gap-space-md">
@@ -321,15 +315,11 @@ function FechasDeTienda({ tienda, fechas, h }: { tienda: Tienda; fechas: Fecha[]
       </div>
       <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-xs md:gap-3">
         {fechas.map((f) => {
-          const estado = ESTADOS[f.estado]
           const contenido = (
             <>
               <div className="flex items-center justify-between">
                 <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Semana {f.semana}</span>
-                <span className={`flex items-center gap-1.5 font-label-sm text-label-sm uppercase tracking-widest ${estado.clase}`}>
-                  {f.estado === 'EN_CURSO' && <span className="w-1.5 h-1.5 rounded-full bg-primary-container animate-pulse" />}
-                  {estado.texto}
-                </span>
+                <EstadoFecha estado={f.estado} />
               </div>
               <span className="font-title-md text-title-md text-on-surface capitalize">{diaCorto(f.dia) || 'Sin día'}</span>
             </>

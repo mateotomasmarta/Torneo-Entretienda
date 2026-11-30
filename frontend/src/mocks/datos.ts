@@ -114,15 +114,18 @@ function generarDetalle(f: Fecha, cantidad: number, rondas: number, enCurso: boo
     const partidos: Partido[] = []
     for (let m = 0; m + 1 < orden.length; m += 2) {
       const [a, b] = [orden[m], orden[m + 1]]
-      const tirada = azar()
       const base = { mesa: m / 2 + 1, jugadorA: ref(a), jugadorB: ref(b), gamesGanador: null, gamesPerdedor: null }
-      if (enCurso && ultima && tirada < 0.6) {
+      if (enCurso && ultima && azar() < 0.6) {
         partidos.push({ ...base, ganadorId: null, resultado: 'EN_JUEGO' })
-      } else if (tirada < 0.68) {
+        continue
+      }
+      // 10 % empate, el resto gana uno de los dos
+      const tirada = azar()
+      if (tirada < 0.1) {
         partidos.push({ ...base, ganadorId: null, resultado: 'EMPATE' })
         sumar(a, 'empates', 1)
         sumar(b, 'empates', 1)
-      } else if (tirada < 0.84) {
+      } else if (tirada < 0.55) {
         partidos.push({ ...base, ganadorId: a, resultado: 'VICTORIA' })
         sumar(a, 'victorias', 3)
         sumar(b, 'derrotas', 0)
