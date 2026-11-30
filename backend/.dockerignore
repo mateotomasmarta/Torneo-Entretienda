@@ -1,0 +1,10 @@
+# Lo que NO entra al build de la imagen
+.env
+.env.*
+!.env.example
+target/
+.idea/
+.vscode/
+*.iml
+compose.yaml
+HELP.md

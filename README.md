@@ -415,7 +415,17 @@ En el `<head>` del HTML exportado, Stitch suele incluir la configuración de Tai
 ## Deploy
 
 - **Base:** crear el proyecto en Supabase y copiar la cadena del **Session Pooler** (Connect → Session pooler), no la conexión directa: la directa usa IPv6 y Render necesita IPv4. Las tablas las crea Flyway al arrancar el back; Supabase se usa solo como Postgres (sin su Auth ni su API).
-- **Back:** Dockerfile multi-stage (build con Maven y runtime con `eclipse-temurin:25-jre`). Crear un Web Service en Render desde el repo (raíz `backend/`) y cargar las variables de entorno.
+- **Back:** [`backend/Dockerfile`](backend/Dockerfile) multi-stage (build con Maven y runtime con `eclipse-temurin:25-jre`, usuario sin privilegios). Crear un Web Service en Render desde el repo, con raíz `backend/` y runtime Docker, health check en `/actuator/health`, y cargar las variables de entorno (ver arriba).
+  - **Memoria:** Java usa hasta el 70 % del contenedor (`-XX:MaxRAMPercentage=70`; unos 360 MB en Render free). Se puede pisar con `JAVA_TOOL_OPTIONS`.
+  - **Arranque en frío:** la imagen trae una caché AOT de Java 25, entrenada al construirla. Con 512 MB y medio CPU, el arranque baja de unos 70 s a unos 37 s. Requisitos (ya están en el `ENTRYPOINT`): SerialGC, igual que en el entrenamiento, y `-Xms64m`.
+  - **Probar la imagen en local:**
+    ```bash
+    cd backend
+    docker build -t torneo-backend .
+    docker run -p 8080:8080 -e SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:<puerto>/torneo \
+      -e SPRING_DATASOURCE_USERNAME=torneo -e SPRING_DATASOURCE_PASSWORD=torneo -e JWT_SECRET=<32+ caracteres> torneo-backend
+    ```
+- **CI:** [GitHub Actions](.github/workflows/backend.yml) corre `./mvnw verify` (con Testcontainers) y construye la imagen en cada push y PR que toque `backend/`. No publica la imagen: Render la construye desde el repo.
 - **Front:** importar el repo en Vercel (raíz `frontend/`) y cargar `VITE_API_URL`.
 - **Keep-alive:** cron-job.org pegándole a `https://<back>.onrender.com/actuator/health` cada 10 minutos, activo solo los días de fecha.
 

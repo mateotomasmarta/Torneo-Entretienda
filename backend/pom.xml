@@ -134,6 +134,8 @@
 	</dependencies>
 
 	<build>
+		<!-- target/torneo.jar, sin la versión: así el Dockerfile no depende de ella -->
+		<finalName>torneo</finalName>
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
