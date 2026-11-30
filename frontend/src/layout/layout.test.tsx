@@ -9,11 +9,14 @@ import { FECHA_EN_CURSO, servidor, url } from '../test/servidor'
 describe('layout público', () => {
   it('muestra la navegación, la atribución a TopDeck y el acceso al panel', async () => {
     renderizarEn('/')
-    const navs = screen.getAllByRole('navigation', { name: 'Principal' })
-    expect(navs.length).toBeGreaterThan(0)
-    for (const seccion of ['Inicio', 'En vivo', 'Fechas', 'Buscar']) {
-      expect(within(navs[0]).getByRole('link', { name: new RegExp(seccion, 'i') })).toBeInTheDocument()
+    const [desktop, mobile] = screen.getAllByRole('navigation', { name: 'Principal' })
+    for (const seccion of ['Inicio', 'En vivo', 'Fechas']) {
+      expect(within(desktop).getByRole('link', { name: new RegExp(seccion, 'i') })).toBeInTheDocument()
     }
+    // "Buscar" solo en la barra inferior: en desktop está el campo "Buscar jugador..."
+    expect(within(desktop).queryByRole('link', { name: /buscar/i })).not.toBeInTheDocument()
+    expect(within(mobile).getByRole('link', { name: /buscar/i })).toHaveAttribute('href', '/buscar')
+    expect(screen.getByPlaceholderText('Buscar jugador...')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'TopDeck.gg' })).toHaveAttribute('href', 'https://topdeck.gg')
     expect(screen.getByRole('link', { name: /panel admin/i })).toHaveAttribute('href', '/admin')
     expect(await screen.findByText('Servidor activo')).toBeInTheDocument()

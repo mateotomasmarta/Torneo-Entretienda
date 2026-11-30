@@ -8,7 +8,8 @@ import { Inicio } from './paginas/Inicio'
 import { EnVivo } from './paginas/EnVivo'
 import { DetalleFecha } from './paginas/DetalleFecha'
 import { Fechas } from './paginas/Fechas'
-import { Buscar, CaraACara, Perfil } from './paginas/publicas'
+import { Perfil } from './paginas/Perfil'
+import { Buscar, CaraACara } from './paginas/publicas'
 import { TablaTienda } from './paginas/TablaTienda'
 
 /**

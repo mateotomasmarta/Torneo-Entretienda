@@ -9,7 +9,7 @@ export const TIENDAS: Tienda[] = [
   { id: 3, nombre: 'Card Citadel', regla: 'CITADEL' },
 ]
 
-const NOMBRES = [
+export const NOMBRES = [
   'Rodrigo Alarcón', 'Ignacio Valdés', 'Sofía Bravo', 'Cristóbal Morán', 'Matías Ríos', 'Valeria Morales',
   'Guillermo Arancibia', 'Tomás Vera', 'Andrés Soto', 'Felipe Donoso', 'Camila Zúñiga', 'Álvaro Pizarro',
   'Lucía Fernández', 'Diego Méndez', 'Martina Gómez', 'Joaquín Sosa',

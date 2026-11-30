@@ -48,7 +48,7 @@ function HeaderDesktop() {
       <Marca />
       <BuscadorHeader />
       <nav aria-label="Principal" className="hidden lg:flex items-center gap-space-lg">
-        {SECCIONES.map((s) => (
+        {SECCIONES.filter((s) => !s.soloMobile).map((s) => (
           <Fragment key={s.ruta}>
             <NavLink
               to={s.ruta}
