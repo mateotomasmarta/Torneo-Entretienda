@@ -81,12 +81,18 @@ public class SincronizacionPersistencia {
         return fecha.getId();
     }
 
-    /** Borra la fecha; sus resultados y partidos se borran en cascada (RF-07). */
+    /**
+     * Borra la fecha; sus resultados y partidos se borran en cascada (RF-07). Después borra los
+     * jugadores que quedaron sin ningún resultado (solo jugaban esa fecha), para que no sigan
+     * apareciendo en el buscador.
+     */
     public void borrar(long fechaId) {
         Fecha fecha = fechas.buscarPorId(fechaId)
                 .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
         fechas.borrar(fecha);
-        log.info("Fecha {} borrada", fechaId);
+        fechas.flush(); // el borrado en cascada ocurre en la base: hay que enviarlo antes de mirar huérfanos
+        int jugadoresBorrados = jugadores.borrarSinResultados();
+        log.info("Fecha {} borrada ({} jugadores sin resultados borrados)", fechaId, jugadoresBorrados);
     }
 
     /** Aplica una sincronización a una fecha existente. */

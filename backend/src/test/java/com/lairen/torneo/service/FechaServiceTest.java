@@ -266,6 +266,49 @@ class FechaServiceTest {
         assertThat(fechas.contar()).isZero();
         assertThat(resultados.contar()).isZero();
         assertThat(partidos.contar()).isZero();
+        assertThat(jugadores.contar()).isZero(); // solo jugaban esa fecha: no quedan en el buscador
         assertThatThrownBy(() -> servicio.borrar(id)).isInstanceOf(NoEncontradoException.class);
+    }
+
+    @Test
+    void alBorrarUnaFechaQuedanLosJugadoresQueJugaronOtras() {
+        when(topdeck.obtenerInfo(TID)).thenReturn(info("Complete"));
+        when(topdeck.obtenerTorneo(TID)).thenReturn(torneoTerminado()); // Mateo, Carlos y Lucía
+        long dealers1 = servicio.alta(TID, dealers, 1, null);
+        when(topdeck.obtenerInfo("lairen-antigua-1"))
+                .thenReturn(new TopDeckInfo("lairen-antigua-1", "Antigua", LAIREN, "", INICIO, null, "Complete"));
+        when(topdeck.obtenerTorneo("lairen-antigua-1")).thenReturn(new TopDeckTorneo(null,
+                List.of(standing(1, "td-mateo", "Mateo", 3)), List.of()));
+        servicio.alta("lairen-antigua-1", antigua, 1, null);
+        em.flush();
+        em.clear();
+
+        servicio.borrar(dealers1);
+        em.flush();
+
+        assertThat(jugadores.listarTodos()).extracting(j -> j.getTopdeckId()).containsExactly("td-mateo");
+    }
+
+    @Test
+    void alBorrarUnaFechaNoSePierdenLasUnionesDeJugadores() {
+        when(topdeck.obtenerInfo(TID)).thenReturn(info("Complete"));
+        when(topdeck.obtenerTorneo(TID)).thenReturn(torneoTerminado());
+        long id = servicio.alta(TID, dealers, 1, null);
+        // Lucía tiene una segunda cuenta, unida a ella, sin resultados propios
+        var lucia = jugadores.buscarPorTopdeckId("td-lucia").orElseThrow();
+        var segunda = jugadores.guardar(new com.lairen.torneo.entity.Jugador("td-lucia-2", "Lucía (2)"));
+        segunda.setUnidoA(lucia);
+        em.flush();
+        em.clear();
+
+        servicio.borrar(id);
+        em.flush();
+        em.clear();
+
+        // Mateo y Carlos se borran; Lucía y su cuenta unida quedan, para no perder la unión
+        assertThat(jugadores.listarTodos()).extracting(j -> j.getTopdeckId())
+                .containsExactlyInAnyOrder("td-lucia", "td-lucia-2");
+        assertThat(jugadores.buscarPorTopdeckId("td-lucia-2").orElseThrow().getUnidoA().getTopdeckId())
+                .isEqualTo("td-lucia");
     }
 }

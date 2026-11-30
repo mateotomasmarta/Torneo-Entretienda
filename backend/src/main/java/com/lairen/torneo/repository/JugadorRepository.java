@@ -19,6 +19,24 @@ public class JugadorRepository extends RepositorioBase<Jugador> {
                 .getResultList();
     }
 
+    /**
+     * Borra los jugadores que ya no aparecen en ningún resultado ni partido (por ejemplo, porque se
+     * borró la única fecha que jugaron). No toca a los que participan de un merge (unidos a otro, o
+     * con cuentas unidas a ellos): así, si la fecha se vuelve a cargar, la unión sigue en pie.
+     *
+     * @return cuántos se borraron
+     */
+    public int borrarSinResultados() {
+        return em.createQuery("""
+                        delete from Jugador j
+                        where j.unidoA is null
+                          and not exists (select 1 from Jugador u where u.unidoA = j)
+                          and not exists (select 1 from ResultadoFecha r where r.jugador = j)
+                          and not exists (select 1 from Partido p
+                                          where p.jugadorA = j or p.jugadorB = j or p.ganador = j)""")
+                .executeUpdate();
+    }
+
     public Optional<Jugador> buscarPorTopdeckId(String topdeckId) {
         return primero(em.createQuery("from Jugador j where j.topdeckId = :topdeckId", Jugador.class)
                 .setParameter("topdeckId", topdeckId));
