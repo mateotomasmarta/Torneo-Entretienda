@@ -16,6 +16,12 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate   # el esquema lo maneja Flyway, Hibernate solo lo valida
+  flyway:
+    # Los proyectos nuevos de Supabase traen algo en "public" (la función rls_auto_enable), y Flyway
+    # se niega a migrar un esquema no vacío sin historial. Con esto arranca desde la versión 0 y
+    # aplica V1, V2... igual. En una base vacía (tests, Docker) no cambia nada.
+    baseline-on-migrate: true
+    baseline-version: 0
   docker:
     compose:
       lifecycle-management: start-only   # al cerrar la app, la base queda prendida
