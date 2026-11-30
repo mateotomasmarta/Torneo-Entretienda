@@ -2,9 +2,6 @@
 
 import { PantallaPendiente } from './PantallaPendiente'
 
-export function Inicio() {
-  return <PantallaPendiente titulo="Tabla general" stitch={['inicio_tabla_general', 'inicio_tabla_general_mobile']} />
-}
 
 export function TablaTienda() {
   return <PantallaPendiente titulo="Tabla de tienda" stitch={['tabla_de_tienda_antigua', 'tabla_de_tienda_antigua_mobile']} />

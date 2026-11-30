@@ -68,6 +68,7 @@ Requisitos: Node 24. El front le pega al back en `VITE_API_URL` (por defecto `ht
 cd frontend
 npm install
 npm run dev     # http://localhost:5173 (el origen que el back permite por CORS)
+npm run dev:mock  # igual, pero con datos de ejemplo (src/mocks) en lugar del back
 npm test        # tests con Vitest; el back se simula con MSW
 npm run lint    # oxlint
 npm run build   # chequeo de tipos + build de producción en dist/

@@ -1,11 +1,11 @@
-// Header público. Desktop: design/stitch/inicio_tabla_general (logo, chips de tiendas, buscador, nav).
-// Mobile: design/stitch/inicio_tabla_general_mobile (título compacto + lupa).
+// Header público. Desktop: design/stitch/inicio_tabla_general (logo, buscador, nav), con el menú "Tiendas"
+// en lugar de las chips de tiendas. Mobile: título centrado, sin lupa (el buscador está en la barra inferior).
 
-import { useState, type FormEvent } from 'react'
+import { Fragment, useState, type FormEvent } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
-import { useFechasEnCurso, useTiendas } from '../api/consultas'
+import { useFechasEnCurso } from '../api/consultas'
 import { Icono } from '../ui/Icono'
-import { heraldica } from '../ui/tiendas'
+import { MenuTiendas } from './MenuTiendas'
 import { SECCIONES, TEMPORADA } from './navegacion'
 
 export function Header() {
@@ -17,13 +17,13 @@ export function Header() {
   )
 }
 
-function Marca({ compacta = false }: { compacta?: boolean }) {
+function Marca({ centrada = false }: { centrada?: boolean }) {
   return (
-    <Link to="/" className="flex items-center gap-space-sm min-w-max" aria-label="Torneo Entretienda Lairen, inicio">
-      <img src="/favicon.svg" alt="" className={compacta ? 'h-7 w-7' : 'h-8 w-8'} />
-      <span className="flex flex-col">
-        <span className="font-headline-sm text-headline-sm text-primary tracking-wide leading-none">
-          {compacta ? 'Torneo Lairen' : 'Torneo Entretienda Lairen'}
+    <Link to="/" className="flex items-center gap-space-sm min-w-0 md:min-w-max" aria-label="Torneo Entretienda Lairen, inicio">
+      <img src="/favicon.svg" alt="" className={centrada ? 'h-7 w-7 shrink-0' : 'h-8 w-8'} />
+      <span className={`flex flex-col min-w-0 ${centrada ? 'items-center text-center' : ''}`}>
+        <span className="font-headline-sm text-headline-sm text-primary tracking-wide leading-none truncate">
+          Torneo Entretienda Lairen
         </span>
         <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline mt-1">
           {TEMPORADA} • Entretienda
@@ -33,17 +33,11 @@ function Marca({ compacta = false }: { compacta?: boolean }) {
   )
 }
 
+/** Mobile: solo el título, centrado. El buscador está en la barra inferior. */
 function HeaderMobile() {
   return (
-    <div className="md:hidden h-16 px-margin flex items-center justify-between">
-      <Marca compacta />
-      <Link
-        to="/buscar"
-        aria-label="Buscar jugador"
-        className="w-11 h-11 flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
-      >
-        <Icono nombre="search" className="text-[22px]" />
-      </Link>
+    <div className="md:hidden h-16 px-margin flex items-center justify-center">
+      <Marca centrada />
     </div>
   )
 }
@@ -52,45 +46,27 @@ function HeaderDesktop() {
   return (
     <div className="hidden md:flex h-20 contenedor items-center justify-between gap-space-md">
       <Marca />
-      <ChipsTiendas />
       <BuscadorHeader />
       <nav aria-label="Principal" className="hidden lg:flex items-center gap-space-lg">
         {SECCIONES.map((s) => (
-          <NavLink
-            key={s.ruta}
-            to={s.ruta}
-            end={s.ruta === '/'}
-            className={({ isActive }) =>
-              `font-label-md text-label-md uppercase tracking-wider flex items-center gap-1.5 transition-colors ${
-                isActive ? 'text-primary font-bold' : 'text-on-surface-variant hover:text-on-surface'
-              }`
-            }
-          >
-            {s.enVivo && <PuntoEnVivo />}
-            {s.etiqueta}
-          </NavLink>
+          <Fragment key={s.ruta}>
+            <NavLink
+              to={s.ruta}
+              end={s.ruta === '/'}
+              className={({ isActive }) =>
+                `font-label-md text-label-md uppercase tracking-wider flex items-center gap-1.5 transition-colors ${
+                  isActive ? 'text-primary font-bold' : 'text-on-surface-variant hover:text-on-surface'
+                }`
+              }
+            >
+              {s.enVivo && <PuntoEnVivo />}
+              {s.etiqueta}
+            </NavLink>
+            {/* "Tiendas" va justo a la derecha de "Inicio" */}
+            {s.ruta === '/' && <MenuTiendas />}
+          </Fragment>
         ))}
       </nav>
-    </div>
-  )
-}
-
-/** Chips de las tres tiendas, como accesos a sus tablas (solo en pantallas anchas). */
-function ChipsTiendas() {
-  const { data: tiendas } = useTiendas()
-  if (!tiendas) return null
-  return (
-    <div className="hidden xl:flex items-center gap-space-xs">
-      {tiendas.map((t) => (
-        <Link
-          key={t.id}
-          to={`/tiendas/${t.id}`}
-          className="flex items-center gap-1.5 px-2.5 py-1 bg-surface-container-low hover:bg-surface-container transition-colors"
-        >
-          <span className={`w-1.5 h-1.5 rounded-full ${heraldica(t.regla).punto}`} />
-          <span className="font-label-sm text-label-sm uppercase text-on-surface">{t.nombre}</span>
-        </Link>
-      ))}
     </div>
   )
 }

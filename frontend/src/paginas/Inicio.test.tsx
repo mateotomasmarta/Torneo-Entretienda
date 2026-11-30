@@ -1,0 +1,125 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { describe, expect, it } from 'vitest'
+import { renderizarEn } from '../test/renderizar'
+import { FECHAS, servidor, TABLA_GENERAL, url } from '../test/servidor'
+
+// En jsdom no hay CSS: las versiones desktop y mobile se renderizan las dos. Por eso se busca dentro de
+// la tabla (desktop) o con getAll.
+
+describe('Inicio', () => {
+  it('muestra el podio y el top 10 de la tabla general', async () => {
+    renderizarEn('/')
+    const tabla = await screen.findByRole('table')
+    const filas = within(tabla).getAllByRole('row').slice(1)
+    expect(filas).toHaveLength(10)
+    expect(filas[0]).toHaveTextContent('Rodrigo Alarcón')
+    expect(filas[0]).toHaveTextContent('36')
+    expect(filas[0]).toHaveTextContent('68.4%')
+    expect(screen.getByText('Líder provisorio')).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /Rodrigo Alarcón/ })[0]).toHaveAttribute('href', '/jugadores/1')
+  })
+
+  it('los empatados comparten posición', async () => {
+    renderizarEn('/')
+    const filas = within(await screen.findByRole('table')).getAllByRole('row').slice(1)
+    expect(within(filas[8]).getAllByRole('cell')[0]).toHaveTextContent('9')
+    expect(within(filas[9]).getAllByRole('cell')[0]).toHaveTextContent('9')
+  })
+
+  it('"Ver tabla completa" muestra a todos y se puede volver al top 10', async () => {
+    renderizarEn('/')
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver tabla completa (16 jugadores)' }))
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(17)
+    await userEvent.click(screen.getByRole('button', { name: 'Ver solo el top 10' }))
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(11)
+  })
+
+  it('la cabecera muestra semana, jugadores, fechas y tienda líder', async () => {
+    renderizarEn('/')
+    expect(await screen.findByText('Semana 04 / Temporada I')).toBeInTheDocument()
+    expect(screen.getByText(/puntos provisorios/)).toBeInTheDocument()
+    // Magic Dealers lidera el balance (aparece en la métrica y en el balance)
+    expect((await screen.findAllByText('86 pts')).length).toBeGreaterThan(0)
+    expect(screen.getByText('Tienda líder').parentElement).toHaveTextContent('Magic Dealers')
+  })
+
+  it('el banner en vivo muestra la tienda, la ronda y las mesas en juego', async () => {
+    renderizarEn('/')
+    const banner = await screen.findByRole('region', { name: 'Fecha en vivo' })
+    expect(await within(banner).findByText(/Ronda 3/)).toBeInTheDocument()
+    expect(banner).toHaveTextContent('Antigua')
+    expect(banner).toHaveTextContent('3 mesas en juego')
+    expect(within(banner).getByRole('link')).toHaveAttribute('href', '/en-vivo')
+  })
+
+  it('sin fecha en curso no hay banner', async () => {
+    const terminadas = FECHAS.filter((f) => f.estado !== 'EN_CURSO')
+    servidor.use(http.get(url('/api/fechas'), ({ request }) =>
+      HttpResponse.json(new URL(request.url).searchParams.get('estado') === 'EN_CURSO' ? [] : terminadas)))
+    renderizarEn('/')
+    await screen.findByRole('table')
+    expect(screen.queryByRole('region', { name: 'Fecha en vivo' })).not.toBeInTheDocument()
+  })
+
+  it('la pestaña de una tienda cambia la tabla y queda en la URL', async () => {
+    const { router } = renderizarEn('/')
+    await userEvent.click(await screen.findByRole('tab', { name: 'Antigua' }))
+    expect(router.state.location.search).toBe('?tabla=2')
+    expect(screen.getByRole('tab', { name: 'Antigua' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tabla de Antigua')
+    expect(screen.getAllByText('Se descartan las 2 peores fechas.').length).toBeGreaterThan(0)
+    const filas = within(await screen.findByRole('table')).getAllByRole('row').slice(1)
+    expect(filas).toHaveLength(7)
+    await userEvent.click(screen.getByRole('tab', { name: 'General' }))
+    expect(router.state.location.search).toBe('')
+  })
+
+  it('entrando con ?tabla=3 abre la de Card Citadel', async () => {
+    renderizarEn('/?tabla=3')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tabla de Card Citadel' })).toBeInTheDocument()
+  })
+
+  it('el balance territorial suma los puntos de la tabla de cada tienda', async () => {
+    renderizarEn('/')
+    const titulo = await screen.findByRole('heading', { name: 'Balance territorial por tienda' })
+    const balance = titulo.parentElement!
+    expect(balance).toHaveTextContent('200 pts en total')
+    const dealers = within(balance).getByRole('link', { name: /Magic Dealers/ })
+    expect(dealers).toHaveTextContent('86 pts')
+    expect(dealers).toHaveTextContent('(43.0%)')
+    expect(dealers).toHaveTextContent('Líder')
+    expect(dealers).toHaveAttribute('href', '/?tabla=1')
+  })
+
+  it('las reglas van debajo del balance, con la general, los desempates y cada tienda', async () => {
+    renderizarEn('/')
+    const balance = await screen.findByRole('heading', { name: 'Balance territorial por tienda' })
+    const reglas = screen.getByRole('heading', { level: 2, name: 'Reglas' })
+    expect(balance.compareDocumentPosition(reglas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    for (const titulo of ['Tabla general', 'Desempates', 'Magic Dealers', 'Antigua', 'Card Citadel']) {
+      expect(screen.getByRole('heading', { level: 3, name: titulo })).toBeInTheDocument()
+    }
+    expect(screen.getByText('Cada fecha jugada suma +1 por asistencia y se descarta la peor fecha.')).toBeInTheDocument()
+    expect(screen.getByText('Se suman todas las fechas, sin descarte.')).toBeInTheDocument()
+  })
+
+  it('sin resultados muestra un aviso', async () => {
+    servidor.use(http.get(url('/api/tablas/general'), () => HttpResponse.json({ ...TABLA_GENERAL, filas: [] })))
+    renderizarEn('/')
+    expect(await screen.findByText('Todavía no hay resultados')).toBeInTheDocument()
+  })
+
+  it('si falla la tabla muestra el error y se puede reintentar', async () => {
+    let pedidos = 0
+    servidor.use(http.get(url('/api/tablas/general'), () => {
+      pedidos++
+      return HttpResponse.json({ title: 'Error interno', status: 500, detail: 'Ocurrió un error inesperado.' }, { status: 500 })
+    }))
+    renderizarEn('/')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Error interno')
+    await userEvent.click(screen.getByRole('button', { name: /reintentar/i }))
+    expect(pedidos).toBeGreaterThan(1)
+  })
+})

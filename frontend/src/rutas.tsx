@@ -4,7 +4,8 @@ import { LayoutPublico } from './layout/LayoutPublico'
 import { AdminFechas, AdminJugadores, AdminSemanas } from './paginas/admin/secciones'
 import { Login } from './paginas/admin/Login'
 import { ErrorDeRuta, NoEncontrada } from './paginas/Errores'
-import { Buscar, CaraACara, DetalleFecha, EnVivo, Fechas, Inicio, Perfil, TablaTienda } from './paginas/publicas'
+import { Inicio } from './paginas/Inicio'
+import { Buscar, CaraACara, DetalleFecha, EnVivo, Fechas, Perfil, TablaTienda } from './paginas/publicas'
 
 /**
  * Mapa de pantallas → rutas:

@@ -19,9 +19,56 @@ describe('layout público', () => {
     expect(await screen.findByText('Servidor activo')).toBeInTheDocument()
   })
 
-  it('las chips del header llevan a la tabla de cada tienda', async () => {
+  it('el menú "Tiendas" abre las tres tiendas y marca en vivo la que está jugando', async () => {
     renderizarEn('/')
-    expect(await screen.findByRole('link', { name: 'Antigua' })).toHaveAttribute('href', '/tiendas/2')
+    const [boton] = screen.getAllByRole('button', { name: /tiendas/i }) // el del header (desktop)
+    expect(boton).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(boton)
+    expect(boton).toHaveAttribute('aria-expanded', 'true')
+
+    const menu = screen.getByRole('navigation', { name: 'Tablas por tienda' })
+    const antigua = await within(menu).findByRole('link', { name: /Antigua/ })
+    expect(antigua).toHaveAttribute('href', '/tiendas/2')
+    await waitFor(() => expect(antigua).toHaveTextContent('En vivo')) // la fecha en curso de los datos es de Antigua
+    expect(within(menu).getByRole('link', { name: /Magic Dealers/ })).not.toHaveTextContent('En vivo')
+    expect(within(menu).getByRole('link', { name: /Card Citadel/ })).toHaveAttribute('href', '/tiendas/3')
+
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('navigation', { name: 'Tablas por tienda' })).not.toBeInTheDocument()
+    expect(boton).toHaveFocus()
+  })
+
+  it('el menú "Tiendas" se cierra al elegir una tienda o al hacer clic afuera', async () => {
+    const { router } = renderizarEn('/')
+    const [boton] = screen.getAllByRole('button', { name: /tiendas/i }) // el del header (desktop)
+    await userEvent.click(boton)
+    const menu = screen.getByRole('navigation', { name: 'Tablas por tienda' })
+    await userEvent.click(await within(menu).findByRole('link', { name: /Card Citadel/ }))
+    expect(router.state.location.pathname).toBe('/tiendas/3')
+    expect(screen.queryByRole('navigation', { name: 'Tablas por tienda' })).not.toBeInTheDocument()
+
+    await userEvent.click(boton)
+    expect(screen.getByRole('navigation', { name: 'Tablas por tienda' })).toBeInTheDocument()
+    await userEvent.click(document.body)
+    expect(screen.queryByRole('navigation', { name: 'Tablas por tienda' })).not.toBeInTheDocument()
+  })
+
+  it('la barra inferior tiene "Tiendas" a la derecha de "Inicio" y abre el mismo menú', async () => {
+    renderizarEn('/')
+    const barra = screen.getAllByRole('navigation', { name: 'Principal' }).at(-1)!
+    // la etiqueta de cada ítem (sin el nombre del ícono)
+    const items = [...barra.querySelectorAll('a, button')].map((el) => el.querySelector('.uppercase')?.textContent)
+    expect(items).toEqual(['Inicio', 'Tiendas', 'En vivo', 'Fechas', 'Buscar'])
+
+    await userEvent.click(within(barra).getByRole('button', { name: /tiendas/i }))
+    const menu = screen.getByRole('navigation', { name: 'Tablas por tienda' })
+    await waitFor(() => expect(within(menu).getByRole('link', { name: /Antigua/ })).toHaveTextContent('En vivo'))
+  })
+
+  it('el header mobile muestra solo el título, sin lupa', () => {
+    renderizarEn('/')
+    expect(screen.getAllByRole('link', { name: 'Torneo Entretienda Lairen, inicio' })).toHaveLength(2) // mobile y desktop
+    expect(screen.queryByRole('link', { name: 'Buscar jugador' })).not.toBeInTheDocument()
   })
 
   it('el buscador del header lleva a /buscar con el texto', async () => {
