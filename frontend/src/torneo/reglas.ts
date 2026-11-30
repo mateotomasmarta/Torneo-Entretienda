@@ -8,6 +8,8 @@ export interface TextoRegla {
   resumen: string
   /** Detalle, una idea por punto. */
   puntos: string[]
+  /** Una aclaración que no repite el resumen (aviso de la página de la tienda). */
+  detalle?: string
 }
 
 export const REGLA_GENERAL: TextoRegla = {
@@ -39,6 +41,7 @@ export const REGLAS_COMUNES_TIENDA: string[] = [
 export const REGLAS_TIENDA: Record<Regla, TextoRegla> = {
   DEALERS: {
     resumen: 'Cada fecha jugada suma +1 por asistencia y se descarta la peor fecha.',
+    detalle: 'El +1 cuenta solo en esta tabla, no en la general.',
     puntos: [
       'A los puntos de cada fecha se les suma +1 por asistir (solo en esta tabla, no en la general).',
       'Se descarta la peor fecha, contando el +1.',
@@ -46,6 +49,7 @@ export const REGLAS_TIENDA: Record<Regla, TextoRegla> = {
   },
   ANTIGUA: {
     resumen: 'Se descartan las 2 peores fechas.',
+    detalle: 'Con 2 o 3 fechas jugadas en la tienda cuenta la mejor; con 4, las 2 mejores.',
     puntos: [
       'Se descartan las 2 fechas con menos puntos.',
       'Con 2 o 3 fechas jugadas en la tienda cuenta la mejor; con 4, las 2 mejores.',
@@ -53,6 +57,7 @@ export const REGLAS_TIENDA: Record<Regla, TextoRegla> = {
   },
   CITADEL: {
     resumen: 'Se suman todas las fechas, sin descarte.',
+    detalle: 'Tampoco hay punto por asistencia.',
     puntos: ['Cuentan todas las fechas jugadas en la tienda.', 'No hay descarte ni punto por asistencia.'],
   },
 }

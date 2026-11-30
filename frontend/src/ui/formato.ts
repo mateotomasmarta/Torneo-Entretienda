@@ -28,6 +28,34 @@ export function haceCuanto(momento: number, ahora = Date.now()): string {
   return `hace ${Math.floor(horas / 24)} d`
 }
 
+const ZONA = 'America/Argentina/Buenos_Aires'
+
+/** Inicio de una fecha en hora argentina: { dia: "Jueves", fecha: "04/12", hora: "19:00" }. */
+export function momentoArgentina(instante: string) {
+  const d = new Date(instante)
+  const dia = d.toLocaleDateString('es-AR', { weekday: 'long', timeZone: ZONA })
+  return {
+    dia: dia.charAt(0).toUpperCase() + dia.slice(1),
+    fecha: d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', timeZone: ZONA }),
+    hora: d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: ZONA }),
+  }
+}
+
+/** 1 → "I", 4 → "IV" (posiciones de la tabla de tienda, como en Stitch). */
+export function romano(n: number): string {
+  const valores: [number, string][] = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'],
+    [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]
+  let resto = n
+  let texto = ''
+  for (const [valor, letra] of valores) {
+    while (resto >= valor) {
+      texto += letra
+      resto -= valor
+    }
+  }
+  return texto
+}
+
 /** "2026-11-24" → "lun 24/11". */
 export function diaCorto(dia: string | null): string {
   if (!dia) return ''

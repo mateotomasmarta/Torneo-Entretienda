@@ -17,10 +17,11 @@ export function PestanasTabla({ tiendas, activa, elegir }: {
   activa: number | null
   elegir: (tiendaId: number | null) => void
 }) {
-  const clase = (seleccionada: boolean) =>
+  // La pestaña elegida toma el color de su tienda (General: fuego)
+  const clase = (seleccionada: boolean, regla?: Tienda['regla']) =>
     `min-w-0 px-1 sm:px-4 py-2 font-label-sm text-label-sm sm:font-label-md sm:text-label-md uppercase tracking-wider flex items-center justify-center gap-1 sm:gap-2 whitespace-nowrap transition-colors ${
       seleccionada
-        ? 'bg-primary-container text-on-primary shadow-[0_0_12px_rgba(255,107,43,0.35)]'
+        ? heraldica(regla).pestanaActiva
         : 'bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface'
     }`
 
@@ -34,8 +35,8 @@ export function PestanasTabla({ tiendas, activa, elegir }: {
       </button>
       {tiendas.map((t) => (
         <button key={t.id} type="button" role="tab" aria-selected={activa === t.id} onClick={() => elegir(t.id)}
-          aria-label={t.nombre} className={clase(activa === t.id)}>
-          <span className={`w-1.5 h-1.5 sm:w-2 sm:h-2 shrink-0 rounded-full ${heraldica(t.regla).punto}`} />
+          aria-label={t.nombre} className={clase(activa === t.id, t.regla)}>
+          <span className={`w-1.5 h-1.5 sm:w-2 sm:h-2 shrink-0 rounded-full ${activa === t.id ? 'bg-white' : heraldica(t.regla).punto}`} />
           <span className="sm:hidden truncate">{nombreCortoTienda(t.nombre)}</span>
           <span className="hidden sm:inline">{t.nombre}</span>
         </button>

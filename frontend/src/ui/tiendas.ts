@@ -1,47 +1,77 @@
-// Heráldica de cada tienda (design/DESIGN.md → Store Heraldry Tokens). Se elige por la regla,
+// Heráldica de cada tienda (design/DESIGN.md → Store Heraldry Tokens) y su logo. Se elige por la regla,
 // que es fija, y no por el nombre ni el id.
+// Las clases van escritas completas para que Tailwind las detecte.
 
 import type { Regla } from '../api/tipos'
 
 export interface Heraldica {
-  /** Clases de Tailwind ya escritas completas, para que Tailwind las detecte. */
+  /** Logo en public/tiendas (null si no tiene). */
+  logo: string | null
   punto: string
   borde: string
   texto: string
   bordeIzquierdo: string
   barra: string
+  /** Pestaña seleccionada con el color de la tienda. */
+  pestanaActiva: string
+  /** Fondo suave para resaltar (columna de puntos, filas destacadas). */
+  fondoSuave: string
+  /** Degradé de la tarjeta principal de la tienda. */
+  degrade: string
+  /** Resplandor detrás del logo. */
+  resplandor: string
 }
 
 const HERALDICA: Record<Regla, Heraldica> = {
   DEALERS: {
+    logo: '/tiendas/dealers.png',
     punto: 'bg-dealers',
     borde: 'border-dealers',
     texto: 'text-dealers-claro',
     bordeIzquierdo: 'hover:border-l-dealers',
     barra: 'bg-dealers',
+    pestanaActiva: 'bg-dealers text-white shadow-[0_0_12px_rgba(2,132,199,0.45)]',
+    fondoSuave: 'bg-dealers/10',
+    degrade: 'from-dealers-oscuro/60 via-surface-container-low to-surface-container-low',
+    resplandor: 'bg-dealers/25',
   },
   ANTIGUA: {
+    logo: '/tiendas/antigua.png',
     punto: 'bg-antigua',
     borde: 'border-antigua',
     texto: 'text-antigua-claro',
     bordeIzquierdo: 'hover:border-l-antigua',
     barra: 'bg-antigua',
+    pestanaActiva: 'bg-antigua text-white shadow-[0_0_12px_rgba(22,163,74,0.45)]',
+    fondoSuave: 'bg-antigua/10',
+    degrade: 'from-antigua-oscuro/60 via-surface-container-low to-surface-container-low',
+    resplandor: 'bg-antigua/25',
   },
   CITADEL: {
+    logo: '/tiendas/citadel.png',
     punto: 'bg-citadel',
     borde: 'border-citadel',
     texto: 'text-citadel-claro',
     bordeIzquierdo: 'hover:border-l-citadel',
     barra: 'bg-citadel',
+    pestanaActiva: 'bg-citadel text-white shadow-[0_0_12px_rgba(147,51,234,0.45)]',
+    fondoSuave: 'bg-citadel/10',
+    degrade: 'from-citadel-oscuro/60 via-surface-container-low to-surface-container-low',
+    resplandor: 'bg-citadel/25',
   },
 }
 
 const NEUTRA: Heraldica = {
+  logo: null,
   punto: 'bg-outline',
   borde: 'border-outline-variant',
   texto: 'text-on-surface-variant',
   bordeIzquierdo: 'hover:border-l-outline',
   barra: 'bg-outline',
+  pestanaActiva: 'bg-primary-container text-on-primary shadow-[0_0_12px_rgba(255,107,43,0.35)]',
+  fondoSuave: 'bg-surface-container',
+  degrade: 'from-surface-container via-surface-container-low to-surface-container-low',
+  resplandor: 'bg-primary-container/15',
 }
 
 export function heraldica(regla: Regla | null | undefined): Heraldica {

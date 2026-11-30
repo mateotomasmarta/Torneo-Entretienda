@@ -3,9 +3,6 @@
 import { PantallaPendiente } from './PantallaPendiente'
 
 
-export function TablaTienda() {
-  return <PantallaPendiente titulo="Tabla de tienda" stitch={['tabla_de_tienda_antigua', 'tabla_de_tienda_antigua_mobile']} />
-}
 
 export function EnVivo() {
   return <PantallaPendiente titulo="En vivo" stitch={['torneo_en_vivo', 'torneo_en_vivo_mobile']} />

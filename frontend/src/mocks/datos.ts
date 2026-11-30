@@ -44,7 +44,7 @@ export const TABLAS_TIENDA: Record<number, Tabla> = {
   },
   2: {
     tiendaId: 2, tienda: 'Antigua', regla: 'ANTIGUA', provisoria: true,
-    filas: filas([[12, 3, 0.7], [12, 3, 0.7], [9, 3, 0.61], [9, 2, 0.57], [6, 3, 0.52], [6, 2, 0.5], [3, 1, null]]),
+    filas: filas([[12, 1, 0.7], [12, 1, 0.7], [9, 1, 0.61], [9, 1, 0.57], [6, 1, 0.52], [6, 1, 0.5], [3, 1, null]]),
   },
   3: {
     tiendaId: 3, tienda: 'Card Citadel', regla: 'CITADEL', provisoria: false,
@@ -63,6 +63,7 @@ function fecha(id: number, tiendaId: number, semana: number, dia: string, estado
 
 /** De la más reciente a la más vieja, como las devuelve el back. */
 export const FECHAS: Fecha[] = [
+  fecha(11, 3, 4, '2026-12-04', 'PROXIMA'),
   fecha(10, 2, 4, '2026-11-24', 'EN_CURSO'),
   fecha(9, 1, 4, '2026-11-23', 'TERMINADA'),
   fecha(8, 3, 3, '2026-11-20', 'TERMINADA'),
@@ -78,7 +79,7 @@ export const FECHAS: Fecha[] = [
 const ref = (i: number) => ({ id: i, nombre: NOMBRES[i - 1] })
 
 export const DETALLE_EN_CURSO: FechaDetalle = {
-  fecha: FECHAS[0],
+  fecha: FECHAS.find((f) => f.estado === 'EN_CURSO')!,
   rondaActual: 3,
   standing: [],
   rondas: [

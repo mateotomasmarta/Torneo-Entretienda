@@ -1,0 +1,91 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { renderizarEn } from '../test/renderizar'
+
+// En jsdom no hay CSS: la tabla (desktop) y las tarjetas (mobile) se renderizan las dos.
+
+describe('Tabla de tienda', () => {
+  it('muestra la regla, el logo, la pestaña activa y la tabla de la tienda', async () => {
+    renderizarEn('/tiendas/2')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tabla de Antigua' })).toBeInTheDocument()
+    expect(screen.getByText('Regla de la tienda').parentElement).toHaveTextContent('Se descartan las 2 peores fechas.')
+    expect(document.querySelector('img[src="/tiendas/antigua.png"]')).not.toBeNull()
+    expect(screen.getByRole('tab', { name: 'Antigua' })).toHaveAttribute('aria-selected', 'true')
+    const filas = within(await screen.findByRole('table')).getAllByRole('row').slice(1)
+    expect(screen.getByText('Provisoria: hay una fecha en curso')).toBeInTheDocument()
+    expect(filas).toHaveLength(7)
+    expect(filas[0]).toHaveTextContent('I') // posiciones en romanos
+    expect(filas[0]).toHaveTextContent('Rodrigo Alarcón')
+    expect(filas[0]).toHaveTextContent('12')
+    expect(filas[0]).toHaveTextContent('1 / 1') // fechas jugadas / terminadas de la tienda
+  })
+
+  it('cada tienda usa su propio logo y su color', async () => {
+    renderizarEn('/tiendas/3')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tabla de Card Citadel' })).toBeInTheDocument()
+    expect(document.querySelector('img[src="/tiendas/citadel.png"]')).not.toBeNull()
+    expect(screen.getByRole('tab', { name: 'Card Citadel' }).className).toContain('bg-citadel')
+  })
+
+  it('muestra la próxima fecha en hora argentina', async () => {
+    renderizarEn('/tiendas/3')
+    expect(await screen.findByText('Viernes')).toBeInTheDocument() // 2026-12-04 22:00 UTC
+    expect(screen.getByText(/19:00 hs/)).toBeInTheDocument()
+  })
+
+  it('con una fecha en curso muestra "En vivo" en lugar de la próxima', async () => {
+    renderizarEn('/tiendas/2')
+    const proxima = (await screen.findByText('Próxima')).closest('div')!
+    expect(await within(proxima).findByText('En vivo')).toBeInTheDocument()
+  })
+
+  it('el filtro busca por nombre sin importar acentos ni mayúsculas', async () => {
+    renderizarEn('/tiendas/1')
+    await screen.findByRole('table')
+    await userEvent.type(screen.getByPlaceholderText('Filtrar por jugador…'), 'SOFIA')
+    const filas = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+    expect(filas).toHaveLength(1)
+    expect(filas[0]).toHaveTextContent('Sofía Bravo')
+    expect(filas[0]).toHaveTextContent('III') // conserva su posición
+
+    await userEvent.clear(screen.getByPlaceholderText('Filtrar por jugador…'))
+    await userEvent.type(screen.getByPlaceholderText('Filtrar por jugador…'), 'zzz')
+    expect(screen.getByText('Nadie coincide con ese nombre')).toBeInTheDocument()
+  })
+
+  it('las pestañas llevan a las otras tiendas y "General" al inicio', async () => {
+    const { router } = renderizarEn('/tiendas/2')
+    await userEvent.click(await screen.findByRole('tab', { name: 'Magic Dealers' }))
+    expect(router.state.location.pathname).toBe('/tiendas/1')
+    await userEvent.click(screen.getByRole('tab', { name: 'General' }))
+    expect(router.state.location.pathname).toBe('/')
+  })
+
+  it('el calendario lista las fechas de la tienda', async () => {
+    renderizarEn('/tiendas/2')
+    const calendario = (await screen.findByRole('heading', { name: 'Fechas en Antigua' })).parentElement!.parentElement!
+    const items = within(calendario).getAllByRole('listitem')
+    expect(items).toHaveLength(3)
+    expect(items[0]).toHaveTextContent('Semana 4')
+    expect(items[0]).toHaveTextContent('En vivo')
+    expect(within(items[0]).getByRole('link')).toHaveAttribute('href', '/en-vivo')
+    expect(within(items[1]).getByRole('link')).toHaveAttribute('href', '/fechas/7')
+    expect(items[2]).toHaveTextContent('No se jugó')
+    expect(within(items[2]).queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('una tienda que no existe muestra el 404', async () => {
+    renderizarEn('/tiendas/99')
+    expect(await screen.findByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument()
+  })
+
+  it('el menú "Tiendas" muestra el logo de cada tienda', async () => {
+    renderizarEn('/tiendas/1')
+    await userEvent.click(screen.getAllByRole('button', { name: /tiendas/i })[0])
+    const menu = screen.getByRole('navigation', { name: 'Tablas por tienda' })
+    const logos = [...menu.querySelectorAll('img')].map((i) => i.getAttribute('src'))
+    expect(logos).toEqual(['/tiendas/dealers.png', '/tiendas/antigua.png', '/tiendas/citadel.png'])
+    expect(within(menu).getByRole('link', { name: /Magic Dealers/ })).toHaveAttribute('aria-current', 'page')
+  })
+})

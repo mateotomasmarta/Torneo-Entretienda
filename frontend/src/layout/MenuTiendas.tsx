@@ -6,6 +6,7 @@
 import { Link, useLocation } from 'react-router'
 import { useFechasEnCurso, useTiendas } from '../api/consultas'
 import { Icono } from '../ui/Icono'
+import { LogoTienda } from '../ui/LogoTienda'
 import { heraldica } from '../ui/tiendas'
 import { useDesplegable } from './useDesplegable'
 
@@ -91,9 +92,12 @@ function ListaTiendas({ alElegir }: { alElegir: () => void }) {
                   actual ? `bg-surface-container-high ${h.borde}` : 'border-transparent hover:bg-surface-container hover:border-outline-variant'
                 }`}
               >
-                <span className="flex items-center gap-2 min-w-0">
-                  <span className={`w-2 h-2 shrink-0 rounded-full ${h.punto}`} />
-                  <span className="font-title-md text-title-md text-on-surface truncate">{t.nombre}</span>
+                <span className="flex items-center gap-3 min-w-0">
+                  <LogoTienda regla={t.regla} className="h-7 w-7" />
+                  <span className="flex flex-col min-w-0">
+                    <span className="font-title-md text-title-md text-on-surface truncate">{t.nombre}</span>
+                    <span className={`h-0.5 w-6 ${h.barra}`} />
+                  </span>
                 </span>
                 {enVivo.has(t.id) && (
                   <span className="flex items-center gap-1.5 shrink-0 font-label-sm text-label-sm uppercase tracking-widest text-primary-container">
