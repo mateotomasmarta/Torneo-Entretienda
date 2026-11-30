@@ -70,7 +70,7 @@ describe('layout público', () => {
 
   it('el header mobile muestra solo el título, sin lupa', () => {
     renderizarEn('/')
-    expect(screen.getAllByRole('link', { name: 'Torneo Entretienda Lairen, inicio' })).toHaveLength(2) // mobile y desktop
+    expect(screen.getAllByRole('link', { name: 'Torneo Entretienda, inicio' })).toHaveLength(2) // mobile y desktop
     expect(screen.queryByRole('link', { name: 'Buscar jugador' })).not.toBeInTheDocument()
   })
 

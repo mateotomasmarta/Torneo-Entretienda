@@ -19,13 +19,14 @@ export function Header() {
 
 function Marca({ centrada = false }: { centrada?: boolean }) {
   return (
-    <Link to="/" className="flex items-center gap-space-sm min-w-0 md:min-w-max" aria-label="Torneo Entretienda Lairen, inicio">
-      <img src="/favicon.svg" alt="" className={centrada ? 'h-7 w-7 shrink-0' : 'h-8 w-8'} />
-      <span className={`flex flex-col min-w-0 ${centrada ? 'items-center text-center' : ''}`}>
-        <span className="font-headline-sm text-headline-sm text-primary tracking-wide leading-none truncate">
-          Torneo Entretienda Lairen
+    <Link to="/" className="flex items-center gap-space-sm min-w-max" aria-label="Torneo Entretienda, inicio">
+      <img src="/lairen.webp" alt="" className={`w-auto shrink-0 drop-shadow-[0_0_8px_rgba(251,191,36,0.25)] ${centrada ? 'h-11' : 'h-14'}`} />
+      {/* El ancho lo marca el título; el subtítulo (w-0 min-w-full) se estira hasta ese mismo ancho, justificado */}
+      <span className="inline-flex flex-col w-max">
+        <span className="font-headline-sm text-headline-sm text-primary tracking-wide leading-none whitespace-nowrap">
+          Torneo Entretienda
         </span>
-        <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline mt-1">
+        <span className="block w-0 min-w-full mt-1 font-label-sm text-label-sm uppercase tracking-[0.04em] text-outline whitespace-nowrap [text-align:justify] [text-align-last:justify]">
           {TEMPORADA} • Entretienda
         </span>
       </span>

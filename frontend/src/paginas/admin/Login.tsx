@@ -28,7 +28,7 @@ export function Login() {
     <main className="min-h-dvh flex items-center justify-center px-margin">
       <form onSubmit={enviar} className="w-full max-w-sm bg-surface-container-low border border-[#27272a] p-space-lg flex flex-col gap-space-md">
         <div className="flex items-center gap-space-sm">
-          <img src="/favicon.svg" alt="" className="h-8 w-8" />
+          <img src="/lairen.webp" alt="" className="h-12 w-auto" />
           <div className="flex flex-col">
             <h1 className="font-headline-sm text-headline-sm text-primary leading-none">Panel Admin</h1>
             <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline mt-1">Torneo Entretienda Lairen</span>

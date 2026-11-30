@@ -33,7 +33,7 @@ function LayoutAdmin() {
     <div className="min-h-dvh">
       <aside className="hidden lg:flex fixed left-0 top-0 h-full w-64 bg-surface-container-lowest z-50 flex-col pt-6 pb-6">
         <div className="px-6 mb-8 flex items-center gap-space-sm">
-          <img src="/favicon.svg" alt="" className="h-7 w-7" />
+          <img src="/lairen.webp" alt="" className="h-10 w-auto" />
           <div className="flex flex-col">
             <span className="font-headline-sm text-headline-sm text-primary tracking-wide leading-none">Panel Admin</span>
             <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline mt-1">Control oficial</span>
