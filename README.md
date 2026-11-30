@@ -41,7 +41,8 @@ Monorepo:
 
 ```
 backend/    API en Spring Boot
-frontend/   App en React + Vite (más adelante)
+frontend/   App en React + Vite + TypeScript + Tailwind
+design/     Exports de Stitch (una carpeta por pantalla, con code.html y screen.png) y DESIGN.md
 ```
 
 ### Correr el backend en local
@@ -58,6 +59,28 @@ cd backend
 
 - Health: http://localhost:8080/actuator/health
 - Swagger: http://localhost:8080/swagger-ui.html (para los endpoints de admin: hacer login en `POST /api/auth/login`, copiar el `token` y pegarlo en **Authorize**)
+
+### Correr el frontend en local
+
+Requisitos: Node 24. El front le pega al back en `VITE_API_URL` (por defecto `http://localhost:8080`); para cambiarla, copiar `frontend/.env.example` como `frontend/.env.local`.
+
+```bash
+cd frontend
+npm install
+npm run dev     # http://localhost:5173 (el origen que el back permite por CORS)
+npm test        # tests con Vitest; el back se simula con MSW
+npm run lint    # oxlint
+npm run build   # chequeo de tipos + build de producción en dist/
+```
+
+Estructura de `frontend/src`:
+
+| Carpeta | Qué tiene |
+|---|---|
+| `api/` | `tipos.ts` (espejo de los DTO del back), `cliente.ts` (`fetch` + errores ProblemDetail), `endpoints.ts` (una función por endpoint), `consultas.ts` (hooks de TanStack Query) y la sesión del admin |
+| `layout/` | Header, barra inferior mobile, footer con la atribución a TopDeck, layout del panel admin |
+| `ui/` | Piezas comunes: íconos, chips de tienda, estados de carga/error/vacío |
+| `paginas/` | Una pantalla por ruta (ver `rutas.tsx`) |
 
 ---
 

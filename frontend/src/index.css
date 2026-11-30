@@ -1,0 +1,240 @@
+@import "tailwindcss";
+
+/*
+ * Tema "Obsidian & Embers" (design/DESIGN.md), extraído del tailwind.config de los exports de Stitch
+ * (code.html de cada carpeta de design/stitch). Los nombres son los mismos que usa Stitch, así las clases de cada
+ * pantalla (bg-surface-container-low, font-headline-sm text-headline-sm, px-margin-lg...) se pasan tal cual.
+ */
+@theme {
+  /* ------------------------------------------------------------ colores (Material 3 de Stitch) */
+  --color-background: #131318;
+  --color-on-background: #e4e1e9;
+  --color-surface: #131318;
+  --color-surface-dim: #131318;
+  --color-surface-bright: #39393e;
+  --color-surface-container-lowest: #0e0e13;
+  --color-surface-container-low: #1b1b20;
+  --color-surface-container: #1f1f24;
+  --color-surface-container-high: #2a292f;
+  --color-surface-container-highest: #35343a;
+  --color-surface-variant: #35343a;
+  --color-surface-tint: #ffb59a;
+  --color-on-surface: #e4e1e9;
+  --color-on-surface-variant: #e2bfb3;
+  --color-inverse-surface: #e4e1e9;
+  --color-inverse-on-surface: #303035;
+  --color-outline: #a98a7f;
+  --color-outline-variant: #594138;
+
+  --color-primary: #ffb59a;
+  --color-on-primary: #5b1b00;
+  --color-primary-container: #ff6b2b; /* Forge Fire */
+  --color-on-primary-container: #5c1c00;
+  --color-inverse-primary: #a83900;
+  --color-primary-fixed: #ffdbce;
+  --color-primary-fixed-dim: #ffb59a;
+  --color-on-primary-fixed: #380d00;
+  --color-on-primary-fixed-variant: #802a00;
+
+  --color-secondary: #ffc640; /* Crucible Gold */
+  --color-on-secondary: #402d00;
+  --color-secondary-container: #e3aa00;
+  --color-on-secondary-container: #5a4100;
+  --color-secondary-fixed: #ffdf9f;
+  --color-secondary-fixed-dim: #f9bd22;
+  --color-on-secondary-fixed: #261a00;
+  --color-on-secondary-fixed-variant: #5c4300;
+
+  --color-tertiary: #ddb7ff;
+  --color-on-tertiary: #490080;
+  --color-tertiary-container: #bd7aff;
+  --color-on-tertiary-container: #4b0082;
+  --color-tertiary-fixed: #f0dbff;
+  --color-tertiary-fixed-dim: #ddb7ff;
+  --color-on-tertiary-fixed: #2c0051;
+  --color-on-tertiary-fixed-variant: #6900b3;
+
+  --color-error: #ffb4ab;
+  --color-on-error: #690005;
+  --color-error-container: #93000a;
+  --color-on-error-container: #ffdad6;
+
+  /* ---------------------------------------------------- heráldica de tiendas (DESIGN.md) */
+  --color-dealers: #0284c7;
+  --color-dealers-claro: #38bdf8;
+  --color-dealers-oscuro: #1e3a8a;
+  --color-antigua: #16a34a;
+  --color-antigua-claro: #22c55e;
+  --color-antigua-oscuro: #14532d;
+  --color-citadel: #9333ea;
+  --color-citadel-claro: #a855f7;
+  --color-citadel-oscuro: #581c87;
+
+  /* insignias de podio */
+  --color-oro: #fbbf24;
+  --color-plata: #94a3b8;
+  --color-bronce: #b45309;
+
+  /* --------------------------------------------------------------------- tipografía */
+  --font-serif: "EB Garamond", ui-serif, Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  /* alias de Stitch: font-headline-sm, font-body-md, etc. */
+  --font-display-hero: var(--font-serif);
+  --font-display-hero-mobile: var(--font-serif);
+  --font-headline-lg: var(--font-serif);
+  --font-headline-lg-mobile: var(--font-serif);
+  --font-headline-md: var(--font-serif);
+  --font-headline-sm: var(--font-serif);
+  --font-title-md: var(--font-sans);
+  --font-body-lg: var(--font-sans);
+  --font-body-md: var(--font-sans);
+  --font-body-sm: var(--font-sans);
+  --font-label-md: var(--font-sans);
+  --font-label-sm: var(--font-sans);
+
+  --text-display-hero: 56px;
+  --text-display-hero--line-height: 64px;
+  --text-display-hero--letter-spacing: 0.04em;
+  --text-display-hero--font-weight: 600;
+  --text-display-hero-mobile: 36px;
+  --text-display-hero-mobile--line-height: 44px;
+  --text-display-hero-mobile--letter-spacing: 0.02em;
+  --text-display-hero-mobile--font-weight: 600;
+  --text-headline-lg: 36px;
+  --text-headline-lg--line-height: 44px;
+  --text-headline-lg--letter-spacing: 0.03em;
+  --text-headline-lg--font-weight: 600;
+  --text-headline-lg-mobile: 28px;
+  --text-headline-lg-mobile--line-height: 36px;
+  --text-headline-lg-mobile--letter-spacing: 0.02em;
+  --text-headline-lg-mobile--font-weight: 600;
+  --text-headline-md: 26px;
+  --text-headline-md--line-height: 32px;
+  --text-headline-md--letter-spacing: 0.02em;
+  --text-headline-md--font-weight: 500;
+  --text-headline-sm: 20px;
+  --text-headline-sm--line-height: 28px;
+  --text-headline-sm--letter-spacing: 0.01em;
+  --text-headline-sm--font-weight: 500;
+  --text-title-md: 16px;
+  --text-title-md--line-height: 24px;
+  --text-title-md--letter-spacing: 0.01em;
+  --text-title-md--font-weight: 600;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 24px;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-body-sm: 12px;
+  --text-body-sm--line-height: 16px;
+  --text-label-md: 12px;
+  --text-label-md--line-height: 16px;
+  --text-label-md--letter-spacing: 0.08em;
+  --text-label-md--font-weight: 600;
+  --text-label-sm: 10px;
+  --text-label-sm--line-height: 12px;
+  --text-label-sm--letter-spacing: 0.12em;
+  --text-label-sm--font-weight: 700;
+
+  /* ----------------------------------------------------------------------- espaciado */
+  --spacing-gutter: 1rem;
+  --spacing-gutter-lg: 1.5rem;
+  --spacing-margin: 1rem;
+  --spacing-margin-md: 2rem;
+  --spacing-margin-lg: 3rem;
+  --spacing-space-xs: 0.25rem;
+  --spacing-space-sm: 0.5rem;
+  --spacing-space-md: 1rem;
+  --spacing-space-lg: 1.5rem;
+  --spacing-space-xl: 2.5rem;
+
+  /* ancho máximo del contenido (desktop, 12 columnas) */
+  --container-contenido: 1320px;
+
+  /* ---------------------------------------------------------------------- efectos */
+  --shadow-brasa: 0 0 16px rgba(255, 107, 43, 0.25), 0 0 2px rgba(255, 107, 43, 0.7);
+  --shadow-brasa-fuerte: 0 0 18px rgba(255, 107, 43, 0.4);
+
+  --animate-respirar: respirar 3s ease-in-out infinite;
+  @keyframes respirar {
+    0%, 100% { box-shadow: 0 0 0 1px rgba(255, 107, 43, 0.15); }
+    50% { box-shadow: 0 0 0 1px rgba(255, 107, 43, 0.4), 0 0 16px rgba(255, 107, 43, 0.2); }
+  }
+}
+
+/* Contenedor de página: el mismo de todas las pantallas de Stitch */
+@utility contenedor {
+  width: 100%;
+  max-width: var(--container-contenido);
+  margin-inline: auto;
+  padding-inline: var(--spacing-margin);
+  @variant md { padding-inline: var(--spacing-margin-md); }
+  @variant lg { padding-inline: var(--spacing-margin-lg); }
+}
+
+/* Ícono de Material Symbols (mismo set que Stitch). Relleno con la clase icono-relleno. */
+@utility icono {
+  font-family: "Material Symbols Outlined";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  direction: ltr;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+@utility icono-relleno {
+  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+
+/* Áreas seguras del iPhone (Stitch usa pt-safe / pb-safe en mobile) */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-surface);
+  }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
+    font-family: var(--font-sans);
+    font-size: var(--text-body-md);
+    line-height: var(--text-body-md--line-height);
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  /* DESIGN.md: los números de datos siempre tabulares */
+  table,
+  .datos {
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 1px solid var(--color-secondary);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

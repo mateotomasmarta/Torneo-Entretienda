@@ -1,0 +1,45 @@
+import { Navigate, type RouteObject } from 'react-router'
+import { RutaProtegida } from './layout/LayoutAdmin'
+import { LayoutPublico } from './layout/LayoutPublico'
+import { AdminFechas, AdminJugadores, AdminSemanas } from './paginas/admin/secciones'
+import { Login } from './paginas/admin/Login'
+import { ErrorDeRuta, NoEncontrada } from './paginas/Errores'
+import { Buscar, CaraACara, DetalleFecha, EnVivo, Fechas, Inicio, Perfil, TablaTienda } from './paginas/publicas'
+
+/**
+ * Mapa de pantallas → rutas:
+ *   1 Inicio (general + pestañas)  /                    5 Perfil        /jugadores/:id
+ *   2 Tabla de tienda              /tiendas/:tiendaId   6 Cara a cara   /jugadores/:id/vs/:rivalId
+ *   3 En vivo                      /en-vivo             7 Panel admin   /admin/*
+ *     Fechas (listado y detalle)   /fechas, /fechas/:id
+ *   4 Buscador                     /buscar?q=
+ */
+export const rutas: RouteObject[] = [
+  {
+    element: <LayoutPublico />,
+    errorElement: <ErrorDeRuta />,
+    children: [
+      { index: true, element: <Inicio /> },
+      { path: 'tiendas/:tiendaId', element: <TablaTienda /> },
+      { path: 'en-vivo', element: <EnVivo /> },
+      { path: 'fechas', element: <Fechas /> },
+      { path: 'fechas/:fechaId', element: <DetalleFecha /> },
+      { path: 'buscar', element: <Buscar /> },
+      { path: 'jugadores/:jugadorId', element: <Perfil /> },
+      { path: 'jugadores/:jugadorId/vs/:rivalId', element: <CaraACara /> },
+      { path: '*', element: <NoEncontrada /> },
+    ],
+  },
+  { path: 'admin/login', element: <Login />, errorElement: <ErrorDeRuta /> },
+  {
+    path: 'admin',
+    element: <RutaProtegida />,
+    errorElement: <ErrorDeRuta />,
+    children: [
+      { index: true, element: <Navigate to="fechas" replace /> },
+      { path: 'fechas', element: <AdminFechas /> },
+      { path: 'semanas', element: <AdminSemanas /> },
+      { path: 'jugadores', element: <AdminJugadores /> },
+    ],
+  },
+]

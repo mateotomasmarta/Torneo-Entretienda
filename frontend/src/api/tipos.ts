@@ -1,0 +1,247 @@
+// Tipos de la API del back. Espejan los DTO de Java (backend/src/main/java/com/lairen/torneo/dto).
+// Fechas: LocalDate llega como "2026-11-20" y Instant como ISO ("2026-11-20T23:00:00Z").
+// BigDecimal llega como número.
+
+export type EstadoFecha = 'PROXIMA' | 'EN_CURSO' | 'TERMINADA' | 'NO_JUGADA'
+export type Regla = 'DEALERS' | 'ANTIGUA' | 'CITADEL'
+export type ResultadoPartido = 'VICTORIA' | 'DERROTA' | 'EMPATE' | 'BYE' | 'EN_JUEGO'
+
+/** Día sin hora, "AAAA-MM-DD". */
+export type Dia = string
+/** Momento en ISO 8601. */
+export type Instante = string
+
+export interface JugadorRef {
+  id: number
+  nombre: string
+}
+
+/** Récord: los byes van aparte y los partidos en juego no cuentan. */
+export interface Balance {
+  victorias: number
+  derrotas: number
+  empates: number
+  byes: number
+}
+
+// ---------------------------------------------------------------- tablas
+
+export interface Tienda {
+  id: number
+  nombre: string
+  regla: Regla
+}
+
+export interface FilaTabla {
+  /** Los empatados comparten posición (1, 2, 2, 4). */
+  posicion: number
+  jugador: JugadorRef
+  fechasJugadas: number
+  total: number
+  /** Desempate; null si no tiene ningún dato. */
+  promedioOponente: number | null
+}
+
+export interface Tabla {
+  /** null en la tabla general. */
+  tiendaId: number | null
+  tienda: string | null
+  regla: Regla | null
+  /** true si puede cambiar (fecha en curso o semana abierta). */
+  provisoria: boolean
+  filas: FilaTabla[]
+}
+
+// ---------------------------------------------------------------- fechas
+
+export interface Fecha {
+  id: number
+  /** null si la fecha es NO_JUGADA. */
+  tid: string | null
+  tiendaId: number
+  tienda: string
+  semana: number
+  dia: Dia | null
+  inicio: Instante | null
+  estado: EstadoFecha
+  /** true mientras los resultados pueden cambiar. */
+  provisoria: boolean
+  ultimaSincronizacion: Instante | null
+}
+
+export interface FiltrosFechas {
+  tienda?: number
+  semana?: number
+  estado?: EstadoFecha
+}
+
+export interface FilaStanding {
+  posicion: number
+  jugador: JugadorRef
+  puntos: number
+  datoOponente: number | null
+  record: Balance
+}
+
+export interface Partido {
+  /** null en la mesa de byes. */
+  mesa: number | null
+  jugadorA: JugadorRef
+  /** null si fue bye. */
+  jugadorB: JugadorRef | null
+  ganadorId: number | null
+  /** Desde el lado del jugador A. */
+  resultado: ResultadoPartido
+  gamesGanador: number | null
+  gamesPerdedor: number | null
+}
+
+export interface Ronda {
+  ronda: number
+  /** Lo que manda TopDeck: "1", "2"... o "Top 8", "Finals". */
+  etiqueta: string
+  partidos: Partido[]
+}
+
+export interface FechaDetalle {
+  fecha: Fecha
+  rondaActual: number | null
+  standing: FilaStanding[]
+  rondas: Ronda[]
+}
+
+// ------------------------------------------------------------- jugadores
+
+export interface JugadorBusqueda {
+  id: number
+  nombre: string
+  posicionGeneral: number | null
+  totalGeneral: number
+}
+
+export interface PorTienda {
+  tiendaId: number
+  tienda: string
+  puntosBrutos: number
+  /** Parte de sus puntos brutos hecha en esa tienda (0 a 100); null si no tiene puntos. */
+  porcentaje: number | null
+  totalTabla: number
+  posicionTabla: number | null
+}
+
+export interface FechaJugada {
+  fechaId: number
+  semana: number
+  tiendaId: number
+  tienda: string
+  dia: Dia | null
+  estado: EstadoFecha
+  posicion: number
+  puntos: number
+  record: Balance
+  descartadaGeneral: boolean
+  descartadaTienda: boolean
+}
+
+export interface Perfil {
+  /** Id del principal: puede no coincidir con el pedido si la cuenta está unida a otra. */
+  id: number
+  nombre: string
+  posicionGeneral: number | null
+  totalGeneral: number
+  promedioOponente: number | null
+  fechasJugadas: number
+  fechasDisputadas: number
+  record: Balance
+  porcentajeVictorias: number | null
+  porTienda: PorTienda[]
+  historial: FechaJugada[]
+}
+
+export interface PartidoJugador {
+  fechaId: number
+  semana: number
+  tiendaId: number
+  tienda: string
+  ronda: number
+  etiquetaRonda: string
+  mesa: number | null
+  /** null si fue bye. */
+  rival: JugadorRef | null
+  resultado: ResultadoPartido
+  gamesAFavor: number | null
+  gamesEnContra: number | null
+}
+
+export interface FiltrosPartidos {
+  tienda?: number
+  fecha?: number
+}
+
+export interface LadoCaraACara {
+  jugador: JugadorRef
+  victorias: number
+  posicionGeneral: number | null
+  totalGeneral: number
+}
+
+export interface CaraACara {
+  jugador: LadoCaraACara
+  rival: LadoCaraACara
+  empates: number
+  /** Desde el lado del jugador. */
+  partidos: PartidoJugador[]
+}
+
+// ----------------------------------------------------------------- admin
+
+export interface LoginRespuesta {
+  token: string
+  tipo: 'Bearer'
+  expiraEn: Instante
+}
+
+export interface Semana {
+  id: number
+  numero: number
+}
+
+/** Fecha como la devuelven los endpoints de admin. */
+export interface FechaAdmin {
+  id: number
+  tid: string | null
+  tiendaId: number
+  tienda: string
+  semana: number
+  dia: Dia | null
+  inicio: Instante | null
+  estado: EstadoFecha
+  definitiva: boolean
+  ultimaSincronizacion: Instante | null
+  cargadaPor: string | null
+}
+
+export interface JugadorAdmin {
+  id: number
+  topdeckId: string
+  nombre: string
+  unidoAId: number | null
+}
+
+export interface AltaFecha {
+  /** Link de TopDeck o el TID solo. */
+  link: string
+  tiendaId: number
+  semana: number
+}
+
+/** Error con formato ProblemDetail (RFC 9457). */
+export interface ProblemDetail {
+  type?: string
+  title?: string
+  status?: number
+  detail?: string
+  instance?: string
+  /** Errores por campo cuando falla la validación (400). */
+  errores?: Record<string, string>
+}

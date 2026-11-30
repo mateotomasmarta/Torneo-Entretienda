@@ -1,0 +1,46 @@
+// Un función por endpoint del back (ver la tabla "API propia" del README).
+
+import { consulta, pedir } from './cliente'
+import type {
+  AltaFecha, CaraACara, Fecha, FechaAdmin, FechaDetalle, FiltrosFechas, FiltrosPartidos, JugadorAdmin,
+  JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Semana, Tabla, Tienda,
+} from './tipos'
+
+type Senal = { signal?: AbortSignal }
+
+export const api = {
+  // ------------------------------------------------------------ públicos
+  tiendas: ({ signal }: Senal = {}) => pedir<Tienda[]>('/api/tiendas', { signal }),
+  tablaGeneral: ({ signal }: Senal = {}) => pedir<Tabla>('/api/tablas/general', { signal }),
+  tablaTienda: (tiendaId: number, { signal }: Senal = {}) =>
+    pedir<Tabla>(`/api/tablas/tiendas/${tiendaId}`, { signal }),
+  fechas: (filtros: FiltrosFechas = {}, { signal }: Senal = {}) =>
+    pedir<Fecha[]>(`/api/fechas${consulta(filtros)}`, { signal }),
+  fecha: (id: number, { signal }: Senal = {}) => pedir<FechaDetalle>(`/api/fechas/${id}`, { signal }),
+  buscarJugadores: (texto: string, { signal }: Senal = {}) =>
+    pedir<JugadorBusqueda[]>(`/api/jugadores${consulta({ buscar: texto.trim() })}`, { signal }),
+  perfil: (id: number, { signal }: Senal = {}) => pedir<Perfil>(`/api/jugadores/${id}`, { signal }),
+  partidos: (id: number, filtros: FiltrosPartidos = {}, { signal }: Senal = {}) =>
+    pedir<PartidoJugador[]>(`/api/jugadores/${id}/partidos${consulta(filtros)}`, { signal }),
+  caraACara: (id: number, rivalId: number, { signal }: Senal = {}) =>
+    pedir<CaraACara>(`/api/jugadores/${id}/vs/${rivalId}`, { signal }),
+
+  // --------------------------------------------------------------- admin
+  login: (username: string, password: string) =>
+    pedir<LoginRespuesta>('/api/auth/login', { metodo: 'POST', cuerpo: { username, password } }),
+  crearSemana: (numero: number) =>
+    pedir<Semana>('/api/admin/semanas', { metodo: 'POST', cuerpo: { numero }, admin: true }),
+  borrarSemana: (numero: number) =>
+    pedir<void>(`/api/admin/semanas/${numero}`, { metodo: 'DELETE', admin: true }),
+  marcarNoJugada: (semana: number, tiendaId: number) =>
+    pedir<FechaAdmin>(`/api/admin/semanas/${semana}/no-jugada`, { metodo: 'POST', cuerpo: { tiendaId }, admin: true }),
+  altaFecha: (alta: AltaFecha) =>
+    pedir<FechaAdmin>('/api/admin/fechas', { metodo: 'POST', cuerpo: alta, admin: true }),
+  sincronizarFecha: (id: number) =>
+    pedir<FechaAdmin>(`/api/admin/fechas/${id}/sync`, { metodo: 'POST', admin: true }),
+  borrarFecha: (id: number) => pedir<void>(`/api/admin/fechas/${id}`, { metodo: 'DELETE', admin: true }),
+  unirJugadores: (origenId: number, destinoId: number) =>
+    pedir<JugadorAdmin>('/api/admin/jugadores/merge', { metodo: 'POST', cuerpo: { origenId, destinoId }, admin: true }),
+  separarJugador: (id: number) =>
+    pedir<JugadorAdmin>(`/api/admin/jugadores/${id}/separar`, { metodo: 'POST', admin: true }),
+}

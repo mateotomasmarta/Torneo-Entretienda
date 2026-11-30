@@ -1,0 +1,70 @@
+// Sesión del admin: el JWT del login. Se guarda en sessionStorage (se borra al cerrar la pestaña)
+// y en memoria como respaldo si el navegador bloquea el storage.
+
+import type { LoginRespuesta } from './tipos'
+
+const CLAVE = 'torneo.sesion'
+
+export interface Sesion {
+  token: string
+  expiraEn: string
+}
+
+let enMemoria: Sesion | null = null
+const oyentes = new Set<() => void>()
+
+function avisar() {
+  oyentes.forEach((f) => f())
+}
+
+export function leerSesion(): Sesion | null {
+  let sesion = enMemoria
+  try {
+    const guardada = sessionStorage.getItem(CLAVE)
+    if (guardada) sesion = JSON.parse(guardada) as Sesion
+  } catch {
+    // storage bloqueado o dato corrupto: queda lo de memoria
+  }
+  if (sesion && Date.parse(sesion.expiraEn) <= Date.now()) {
+    cerrarSesion()
+    return null
+  }
+  return sesion
+}
+
+export function guardarSesion(login: LoginRespuesta) {
+  enMemoria = { token: login.token, expiraEn: login.expiraEn }
+  try {
+    sessionStorage.setItem(CLAVE, JSON.stringify(enMemoria))
+  } catch {
+    // sin storage, alcanza con memoria
+  }
+  avisar()
+}
+
+export function cerrarSesion() {
+  const habia = enMemoria !== null || tieneGuardada()
+  enMemoria = null
+  try {
+    sessionStorage.removeItem(CLAVE)
+  } catch {
+    // nada
+  }
+  if (habia) avisar()
+}
+
+function tieneGuardada() {
+  try {
+    return sessionStorage.getItem(CLAVE) !== null
+  } catch {
+    return false
+  }
+}
+
+/** Para useSyncExternalStore: avisa cuando se inicia o se cierra la sesión. */
+export function suscribirSesion(oyente: () => void) {
+  oyentes.add(oyente)
+  return () => {
+    oyentes.delete(oyente)
+  }
+}

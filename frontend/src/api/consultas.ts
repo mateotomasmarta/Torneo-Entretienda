@@ -1,0 +1,187 @@
+// Hooks de TanStack Query para cada endpoint. Las pantallas usan estos hooks, no `api` directo.
+
+import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ApiError } from './cliente'
+import { api } from './endpoints'
+import { guardarSesion } from './sesion'
+import type { AltaFecha, FiltrosFechas, FiltrosPartidos } from './tipos'
+
+/** Cada cuánto se refresca lo que está en vivo (el back sincroniza con TopDeck cada 60 s). */
+export const REFRESCO_EN_VIVO_MS = 60_000
+
+export function crearQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 30_000,
+        // Reintenta solo si no hubo conexión o el back falló (Render free tarda en despertar);
+        // un 400/404 no se arregla reintentando.
+        retry: (intentos, error) =>
+          intentos < 3 && (!(error instanceof ApiError) || error.sinConexion || error.status >= 500),
+        retryDelay: (intento) => Math.min(2_000 * 2 ** intento, 15_000),
+        refetchOnWindowFocus: false,
+      },
+      mutations: { retry: false },
+    },
+  })
+}
+
+/** Claves de caché, para invalidar después de una acción de admin. */
+export const claves = {
+  tiendas: ['tiendas'] as const,
+  tablas: ['tablas'] as const,
+  tablaGeneral: ['tablas', 'general'] as const,
+  tablaTienda: (id: number) => ['tablas', 'tienda', id] as const,
+  fechas: ['fechas'] as const,
+  listaFechas: (f: FiltrosFechas) => ['fechas', 'lista', f] as const,
+  fecha: (id: number) => ['fechas', 'detalle', id] as const,
+  jugadores: ['jugadores'] as const,
+  busqueda: (texto: string) => ['jugadores', 'buscar', texto] as const,
+  perfil: (id: number) => ['jugadores', 'perfil', id] as const,
+  partidos: (id: number, f: FiltrosPartidos) => ['jugadores', 'partidos', id, f] as const,
+  caraACara: (id: number, rivalId: number) => ['jugadores', 'vs', id, rivalId] as const,
+}
+
+// -------------------------------------------------------------- públicos
+
+export function useTiendas() {
+  return useQuery({
+    queryKey: claves.tiendas,
+    queryFn: ({ signal }) => api.tiendas({ signal }),
+    staleTime: Infinity, // las tiendas son fijas
+  })
+}
+
+export function useTablaGeneral({ enVivo = false } = {}) {
+  return useQuery({
+    queryKey: claves.tablaGeneral,
+    queryFn: ({ signal }) => api.tablaGeneral({ signal }),
+    refetchInterval: enVivo ? REFRESCO_EN_VIVO_MS : false,
+  })
+}
+
+export function useTablaTienda(tiendaId: number | undefined) {
+  return useQuery({
+    queryKey: claves.tablaTienda(tiendaId ?? 0),
+    queryFn: ({ signal }) => api.tablaTienda(tiendaId!, { signal }),
+    enabled: tiendaId !== undefined,
+  })
+}
+
+export function useFechas(filtros: FiltrosFechas = {}, { enVivo = false } = {}) {
+  return useQuery({
+    queryKey: claves.listaFechas(filtros),
+    queryFn: ({ signal }) => api.fechas(filtros, { signal }),
+    refetchInterval: enVivo ? REFRESCO_EN_VIVO_MS : false,
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Fechas que se están jugando ahora (para el banner y la pestaña "En vivo"). */
+export function useFechasEnCurso() {
+  return useFechas({ estado: 'EN_CURSO' }, { enVivo: true })
+}
+
+export function useFecha(id: number | undefined, { enVivo = false } = {}) {
+  return useQuery({
+    queryKey: claves.fecha(id ?? 0),
+    queryFn: ({ signal }) => api.fecha(id!, { signal }),
+    enabled: id !== undefined,
+    refetchInterval: enVivo ? REFRESCO_EN_VIVO_MS : false,
+  })
+}
+
+export function useBuscarJugadores(texto: string) {
+  return useQuery({
+    queryKey: claves.busqueda(texto.trim()),
+    queryFn: ({ signal }) => api.buscarJugadores(texto, { signal }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function usePerfil(id: number | undefined) {
+  return useQuery({
+    queryKey: claves.perfil(id ?? 0),
+    queryFn: ({ signal }) => api.perfil(id!, { signal }),
+    enabled: id !== undefined,
+  })
+}
+
+export function usePartidos(id: number | undefined, filtros: FiltrosPartidos = {}) {
+  return useQuery({
+    queryKey: claves.partidos(id ?? 0, filtros),
+    queryFn: ({ signal }) => api.partidos(id!, filtros, { signal }),
+    enabled: id !== undefined,
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useCaraACara(id: number | undefined, rivalId: number | undefined) {
+  return useQuery({
+    queryKey: claves.caraACara(id ?? 0, rivalId ?? 0),
+    queryFn: ({ signal }) => api.caraACara(id!, rivalId!, { signal }),
+    enabled: id !== undefined && rivalId !== undefined && id !== rivalId,
+  })
+}
+
+// ----------------------------------------------------------------- admin
+
+export function useLogin() {
+  return useMutation({
+    mutationFn: ({ usuario, clave }: { usuario: string; clave: string }) => api.login(usuario, clave),
+    onSuccess: guardarSesion,
+  })
+}
+
+/** Después de cualquier cambio de admin, todo lo derivado (tablas, fechas, perfiles) puede cambiar. */
+function useInvalidarTodo() {
+  const qc = useQueryClient()
+  return () => qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'tiendas' })
+}
+
+export function useAltaFecha() {
+  const invalidar = useInvalidarTodo()
+  return useMutation({ mutationFn: (alta: AltaFecha) => api.altaFecha(alta), onSuccess: invalidar })
+}
+
+export function useSincronizarFecha() {
+  const invalidar = useInvalidarTodo()
+  return useMutation({ mutationFn: (id: number) => api.sincronizarFecha(id), onSuccess: invalidar })
+}
+
+export function useBorrarFecha() {
+  const invalidar = useInvalidarTodo()
+  return useMutation({ mutationFn: (id: number) => api.borrarFecha(id), onSuccess: invalidar })
+}
+
+export function useCrearSemana() {
+  const invalidar = useInvalidarTodo()
+  return useMutation({ mutationFn: (numero: number) => api.crearSemana(numero), onSuccess: invalidar })
+}
+
+export function useBorrarSemana() {
+  const invalidar = useInvalidarTodo()
+  return useMutation({ mutationFn: (numero: number) => api.borrarSemana(numero), onSuccess: invalidar })
+}
+
+export function useMarcarNoJugada() {
+  const invalidar = useInvalidarTodo()
+  return useMutation({
+    mutationFn: ({ semana, tiendaId }: { semana: number; tiendaId: number }) => api.marcarNoJugada(semana, tiendaId),
+    onSuccess: invalidar,
+  })
+}
+
+export function useUnirJugadores() {
+  const invalidar = useInvalidarTodo()
+  return useMutation({
+    mutationFn: ({ origenId, destinoId }: { origenId: number; destinoId: number }) =>
+      api.unirJugadores(origenId, destinoId),
+    onSuccess: invalidar,
+  })
+}
+
+export function useSepararJugador() {
+  const invalidar = useInvalidarTodo()
+  return useMutation({ mutationFn: (id: number) => api.separarJugador(id), onSuccess: invalidar })
+}
