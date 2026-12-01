@@ -76,7 +76,7 @@ function AltaFecha({ avisar }: { avisar: (r: Resultado) => void }) {
               {tiendas.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
             </select>
           </Campo>
-          <Campo etiqueta="Semana" ayuda="Si la semana no existe, se crea sola.">
+          <Campo etiqueta="Semana" ayuda="Si es una fecha atrasada, poné la semana original. Si la semana no existe, se crea sola.">
             <input type="number" min={1} value={semana} onChange={(e) => setSemana(e.target.value)} placeholder={String(ultimaSemana)}
               className={claseCampo()} />
           </Campo>
