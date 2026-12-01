@@ -16,8 +16,10 @@ export function BannerEnVivo() {
   const fecha = enCurso?.[0]
   const { data: detalle } = useFecha(fecha?.id, { enVivo: true })
   if (!fecha) {
-    const proxima = enCurso ? proximaFecha(proximas) : undefined
-    return proxima ? <BannerProxima fecha={proxima} otras={(proximas?.length ?? 1) - 1} /> : null
+    // hasta que respondan las dos consultas no se muestra nada (para no parpadear)
+    if (!enCurso || !proximas) return null
+    const proxima = proximaFecha(proximas)
+    return proxima ? <BannerProxima fecha={proxima} otras={proximas.length - 1} /> : <BannerSinFechas />
   }
 
   const ultima = detalle?.rondas.at(-1)
@@ -61,6 +63,22 @@ export function BannerEnVivo() {
             <Icono nombre="bolt" className="text-[16px] group-hover:translate-x-0.5 transition-transform" />
           </Link>
         </div>
+      </div>
+    </section>
+  )
+}
+
+/** Ni en vivo ni próximas: banner apagado, en gris. */
+function BannerSinFechas() {
+  return (
+    <section aria-label="Sin fechas publicadas" className="w-full bg-surface-container-lowest py-3">
+      <div className="contenedor flex items-center gap-3">
+        <div className="flex items-center justify-center w-8 h-8 shrink-0 bg-surface-container-high rounded-full">
+          <Icono nombre="event_upcoming" className="text-outline" />
+        </div>
+        <span className="font-label-md text-label-md uppercase tracking-widest text-outline">
+          Todavía no hay fechas publicadas
+        </span>
       </div>
     </section>
   )

@@ -90,10 +90,12 @@ describe('Inicio', () => {
     expect(within(banner).getByRole('link', { name: /Ver fecha/ })).toHaveAttribute('href', `/fechas/${proxima.id}`)
   })
 
-  it('sin fecha en curso ni próxima no hay banner', async () => {
+  it('sin fecha en curso ni próxima avisa que no hay fechas publicadas', async () => {
     fechasSin('EN_CURSO', 'PROXIMA')
     renderizarEn('/')
-    await screen.findByRole('table')
+    const banner = await screen.findByRole('region', { name: 'Sin fechas publicadas' })
+    expect(banner).toHaveTextContent('Todavía no hay fechas publicadas')
+    expect(within(banner).queryByRole('link')).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Fecha en vivo' })).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Nueva fecha' })).not.toBeInTheDocument()
   })
@@ -102,6 +104,7 @@ describe('Inicio', () => {
     renderizarEn('/')
     await screen.findByRole('region', { name: 'Fecha en vivo' })
     expect(screen.queryByRole('region', { name: 'Nueva fecha' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Sin fechas publicadas' })).not.toBeInTheDocument()
   })
 
   it('la pestaña de una tienda cambia la tabla y queda en la URL', async () => {
