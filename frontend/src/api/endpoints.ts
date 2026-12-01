@@ -2,7 +2,7 @@
 
 import { consulta, pedir } from './cliente'
 import type {
-  AltaFecha, CaraACara, Fecha, FechaAdmin, FechaDetalle, FiltrosFechas, FiltrosPartidos, JugadorAdmin,
+  AltaFecha, CaraACara, JugadorUnido, Fecha, FechaAdmin, FechaDetalle, FiltrosFechas, FiltrosPartidos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Semana, Tabla, Tienda,
 } from './tipos'
 
@@ -41,6 +41,8 @@ export const api = {
   borrarFecha: (id: number) => pedir<void>(`/api/admin/fechas/${id}`, { metodo: 'DELETE', admin: true }),
   unirJugadores: (origenId: number, destinoId: number) =>
     pedir<JugadorAdmin>('/api/admin/jugadores/merge', { metodo: 'POST', cuerpo: { origenId, destinoId }, admin: true }),
+  jugadoresUnidos: ({ signal }: Senal = {}) =>
+    pedir<JugadorUnido[]>('/api/admin/jugadores/unidos', { admin: true, signal }),
   separarJugador: (id: number) =>
     pedir<JugadorAdmin>(`/api/admin/jugadores/${id}/separar`, { metodo: 'POST', admin: true }),
 }

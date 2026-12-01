@@ -1,8 +1,10 @@
 package com.lairen.torneo.service;
 
 import com.lairen.torneo.dto.JugadorResponse;
+import com.lairen.torneo.dto.JugadorUnidoResponse;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.repository.JugadorRepository;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -47,6 +49,12 @@ public class JugadorService {
         jugador.setUnidoA(null);
         log.info("Jugador {} ({}) separado", jugador.getId(), jugador.getNombre());
         return JugadorResponse.de(jugador);
+    }
+
+    /** Las cuentas unidas a otra, para poder separarlas desde el panel. */
+    @Transactional(readOnly = true)
+    public List<JugadorUnidoResponse> unidos() {
+        return jugadores.listarUnidos().stream().map(JugadorUnidoResponse::de).toList();
     }
 
     private Jugador jugador(long id) {

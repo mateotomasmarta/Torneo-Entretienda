@@ -80,7 +80,7 @@ describe('En vivo', () => {
     expect(screen.queryByText('Card Citadel')).not.toBeInTheDocument()
   })
 
-  it('sin fecha en curso avisa, dice cuál es la próxima y lleva a la última', async () => {
+  it('sin fecha en curso avisa, dice cuál es la próxima y tiene el botón "Ver fechas"', async () => {
     servidor.use(http.get(url('/api/fechas'), ({ request }) => {
       const estado = new URL(request.url).searchParams.get('estado')
       return HttpResponse.json(estado === 'EN_CURSO' ? [] : FECHAS.filter((f) => !estado || f.estado === estado))
@@ -88,6 +88,6 @@ describe('En vivo', () => {
     renderizarEn('/en-vivo')
     expect(await screen.findByText('No hay ninguna fecha en curso')).toBeInTheDocument()
     expect(await screen.findByText(/La próxima es la de Card Citadel/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Ver la última fecha/ })).toHaveAttribute('href', '/fechas/9')
+    expect(screen.getByRole('link', { name: /Ver fechas/ })).toHaveAttribute('href', '/fechas')
   })
 })

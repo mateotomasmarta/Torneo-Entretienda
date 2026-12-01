@@ -156,9 +156,7 @@ function TarjetaEnVivo({ tienda, fecha, elegida, detalle, elegir }: {
 
 function SinFechaEnCurso() {
   const { data: proximas } = useFechas({ estado: 'PROXIMA' })
-  const { data: terminadas } = useFechas({ estado: 'TERMINADA' })
   const proxima = proximas?.at(-1)
-  const ultima = terminadas?.[0]
   const m = proxima?.inicio ? momentoArgentina(proxima.inicio) : null
 
   return (
@@ -169,12 +167,10 @@ function SinFechaEnCurso() {
           ? `La próxima es la de ${proxima.tienda}: ${m.dia.toLowerCase()} ${m.fecha} a las ${m.hora} hs.`
           : 'Cuando empiece una fecha, el standing y las mesas se ven acá en vivo.'}
       </Vacio>
-      {ultima && (
-        <Link to={`/fechas/${ultima.id}`}
-          className="px-4 py-2 bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md uppercase tracking-wider transition-colors">
-          Ver la última fecha ({ultima.tienda}, semana {ultima.semana}) ›
-        </Link>
-      )}
+      <Link to="/fechas"
+        className="flex items-center gap-2 px-6 py-3 bg-primary-container hover:bg-inverse-primary text-on-primary font-label-md text-label-md uppercase tracking-wider shadow-brasa-fuerte transition-colors">
+        <Icono nombre="event_available" className="text-[18px]" /> Ver fechas
+      </Link>
     </section>
   )
 }

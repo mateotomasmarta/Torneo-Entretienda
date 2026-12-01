@@ -228,6 +228,14 @@ export interface JugadorAdmin {
   unidoAId: number | null
 }
 
+/** Cuenta unida a otra (merge), con su principal. */
+export interface JugadorUnido {
+  id: number
+  topdeckId: string
+  nombre: string
+  principal: JugadorRef
+}
+
 export interface AltaFecha {
   /** Link de TopDeck o el TID solo. */
   link: string

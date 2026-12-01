@@ -4,6 +4,7 @@ import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.dto.AltaFechaRequest;
 import com.lairen.torneo.dto.FechaResponse;
 import com.lairen.torneo.dto.JugadorResponse;
+import com.lairen.torneo.dto.JugadorUnidoResponse;
 import com.lairen.torneo.dto.MergeRequest;
 import com.lairen.torneo.dto.NoJugadaRequest;
 import com.lairen.torneo.dto.SemanaRequest;
@@ -17,11 +18,13 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -95,6 +98,13 @@ public class AdminController {
     }
 
     // --------------------------------------------------------------- jugadores
+
+    @Operation(summary = "Cuentas unidas a otra",
+            description = "Las cuentas que hoy se cuentan como otro jugador, con su principal (para poder separarlas).")
+    @GetMapping("/jugadores/unidos")
+    public List<JugadorUnidoResponse> unidos() {
+        return jugadores.unidos();
+    }
 
     @Operation(summary = "Unir dos registros de jugador que son la misma persona (RF-06)",
             description = "El origen pasa a contarse como el destino en todas las tablas. Si el destino ya "

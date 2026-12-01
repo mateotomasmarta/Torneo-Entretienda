@@ -329,6 +329,7 @@ Documentación oficial: https://topdeck.gg/docs/tournaments-v2
 | POST | `/api/admin/fechas/{id}/sync` | Re-sincroniza una fecha |
 | DELETE | `/api/admin/fechas/{id}` | Borra una fecha y sus resultados |
 | POST | `/api/admin/jugadores/merge` | Une dos jugadores (`{origenId, destinoId}`); siempre al principal final |
+| GET | `/api/admin/jugadores/unidos` | Cuentas unidas a otra, con su principal (para poder separarlas) |
 | POST | `/api/admin/jugadores/{id}/separar` | Deshace una unión |
 
 Las semanas se identifican por su **número** (el que ve el admin), no por id.

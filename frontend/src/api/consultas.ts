@@ -40,6 +40,7 @@ export const claves = {
   perfil: (id: number) => ['jugadores', 'perfil', id] as const,
   partidos: (id: number, f: FiltrosPartidos) => ['jugadores', 'partidos', id, f] as const,
   caraACara: (id: number, rivalId: number) => ['jugadores', 'vs', id, rivalId] as const,
+  unidos: ['jugadores', 'unidos'] as const,
 }
 
 // -------------------------------------------------------------- públicos
@@ -180,6 +181,11 @@ export function useUnirJugadores() {
       api.unirJugadores(origenId, destinoId),
     onSuccess: invalidar,
   })
+}
+
+/** Cuentas unidas a otra (admin). */
+export function useJugadoresUnidos() {
+  return useQuery({ queryKey: claves.unidos, queryFn: ({ signal }) => api.jugadoresUnidos({ signal }) })
 }
 
 export function useSepararJugador() {

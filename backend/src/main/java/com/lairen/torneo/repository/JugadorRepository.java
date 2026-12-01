@@ -12,6 +12,13 @@ public class JugadorRepository extends RepositorioBase<Jugador> {
         super(Jugador.class);
     }
 
+    /** Todas las cuentas unidas a otra (merge), con su principal ya cargado, ordenadas por nombre. */
+    public List<Jugador> listarUnidos() {
+        return em.createQuery("from Jugador j join fetch j.unidoA where j.unidoA is not null order by lower(j.nombre)",
+                        Jugador.class)
+                .getResultList();
+    }
+
     /** Jugadores que están unidos a este (merge). */
     public List<Jugador> listarUnidosA(Long jugadorId) {
         return em.createQuery("from Jugador j where j.unidoA.id = :id order by j.id", Jugador.class)

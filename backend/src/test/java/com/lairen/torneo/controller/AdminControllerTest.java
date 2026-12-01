@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -248,6 +249,36 @@ class AdminControllerTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.unidoAId").isEmpty());
         postAdmin("/api/admin/jugadores/" + a + "/separar", "").andExpect(status().isBadRequest());
         postAdmin("/api/admin/jugadores/999999/separar", "").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void listaLasCuentasUnidasConSuPrincipal() throws Exception {
+        long[] ids = tx.execute(s -> new long[]{
+                jugadores.guardar(new Jugador("td-x", "Xavier")).getId(),
+                jugadores.guardar(new Jugador("td-x2", "Xavi segunda cuenta")).getId()});
+        long principal = ids[0], duplicada = ids[1];
+
+        getAdmin("/api/admin/jugadores/unidos").andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+
+        postAdmin("/api/admin/jugadores/merge", "{\"origenId\":" + duplicada + ",\"destinoId\":" + principal + "}")
+                .andExpect(status().isOk());
+        getAdmin("/api/admin/jugadores/unidos")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(duplicada))
+                .andExpect(jsonPath("$[0].topdeckId").value("td-x2"))
+                .andExpect(jsonPath("$[0].principal.id").value(principal))
+                .andExpect(jsonPath("$[0].principal.nombre").value("Xavier"));
+
+        postAdmin("/api/admin/jugadores/" + duplicada + "/separar", "").andExpect(status().isOk());
+        getAdmin("/api/admin/jugadores/unidos").andExpect(jsonPath("$.length()").value(0));
+
+        // es de admin: sin token, 401
+        mvc.perform(get("/api/admin/jugadores/unidos")).andExpect(status().isUnauthorized());
+    }
+
+    ResultActions getAdmin(String url) throws Exception {
+        return mvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
     }
 
     // --------------------------------------------------------------- seguridad

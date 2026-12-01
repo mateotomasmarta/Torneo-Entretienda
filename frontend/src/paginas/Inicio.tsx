@@ -59,6 +59,17 @@ export function Inicio() {
           </Vacio>
         ) : (
           <>
+            {/* Aviso de provisoria, justo arriba del podio */}
+            {consulta.data.provisoria && (
+              <div className="flex items-center gap-2 mb-space-sm px-3 py-2 bg-surface-container-low border-l-[3px] border-secondary text-on-surface-variant font-body-sm text-body-sm">
+                <Icono nombre="hourglass_top" className="text-secondary text-[16px] shrink-0" />
+                {tiendaElegida ? (
+                  <span>Hay una fecha en curso: <strong className="text-primary font-medium">la tabla puede cambiar</strong> hasta que termine</span>
+                ) : (
+                  <span>Semana en curso: <strong className="text-primary font-medium">puntos provisorios</strong> hasta que cierre</span>
+                )}
+              </div>
+            )}
             <Podio filas={consulta.data.filas} provisoria={consulta.data.provisoria} />
             <TablaRanking
               titulo={tiendaElegida ? `Tabla de ${tiendaElegida.nombre}` : 'Tabla general'}
@@ -92,7 +103,6 @@ function Cabecera({ tienda, general, fechas, balance }: {
   const semana = fechas?.length ? Math.max(...fechas.map((f) => f.semana)) : null
   const jugadas = fechas?.filter((f) => f.estado === 'TERMINADA' || f.estado === 'EN_CURSO').length
   const lider = balance?.[0]?.puntos ? balance[0] : undefined
-  const provisoria = tienda ? undefined : general?.provisoria
 
   return (
     <section className="w-full relative pt-space-xl pb-space-lg overflow-hidden">
@@ -106,12 +116,6 @@ function Cabecera({ tienda, general, fechas, balance }: {
                 <Icono nombre="shield" className="text-[14px]" />
                 {semana ? `Semana ${String(semana).padStart(2, '0')} / ` : ''}{TEMPORADA}
               </span>
-              {provisoria && (
-                <span className="flex items-center gap-2 px-3 py-1 bg-surface-container-low text-on-surface-variant font-body-sm text-body-sm">
-                  <Icono nombre="hourglass_top" className="text-secondary text-[16px]" />
-                  <span>Semana en curso: <strong className="text-primary font-medium">puntos provisorios</strong> hasta que cierre</span>
-                </span>
-              )}
             </div>
             <h1 className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface tracking-wide mt-1 flex items-center gap-3">
               {tienda && <span className={`w-3 h-3 rounded-full ${heraldica(tienda.regla).punto}`} />}
