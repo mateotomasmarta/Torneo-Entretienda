@@ -206,6 +206,58 @@ class TiendaPanelControllerTest {
         pedir(admin, delete("/api/admin/fechas/" + propia)).andExpect(status().isNoContent());
     }
 
+    // ----------------------------------------------------------------- premios
+
+    @Test
+    void laTiendaCargaLosPremiosDeSuFechaYSeVenEnElDetalle() throws Exception {
+        long propia = altaDealers("d1", 1);
+        String premios = """
+                {"premios":[{"posicion":2,"descripcion":"$10.000 en crédito"},
+                            {"posicion":1,"descripcion":"  $20.000 en crédito  "},
+                            {"posicion":3,"descripcion":"3 sobres"}]}""";
+        pedir(deDealers, post("/api/tienda/fechas/" + propia + "/premios").content(premios))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].posicion", contains(1, 2, 3)))
+                .andExpect(jsonPath("$[0].descripcion").value("$20.000 en crédito"));
+
+        mvc.perform(get("/api/fechas/" + propia)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.premios[*].descripcion", contains("$20.000 en crédito", "$10.000 en crédito", "3 sobres")));
+
+        // se reemplazan, y una lista vacía los borra
+        pedir(deDealers, post("/api/tienda/fechas/" + propia + "/premios")
+                .content("{\"premios\":[{\"posicion\":1,\"descripcion\":\"Display\"}]}"))
+                .andExpect(jsonPath("$", hasSize(1)));
+        pedir(deDealers, post("/api/tienda/fechas/" + propia + "/premios").content("{\"premios\":[]}"))
+                .andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(get("/api/fechas/" + propia)).andExpect(jsonPath("$.premios", hasSize(0)));
+    }
+
+    @Test
+    void losPremiosSeValidanYSoloSonDeLaPropiaTienda() throws Exception {
+        long propia = altaDealers("d1", 1);
+        long ajena = altaAdmin("a1", antigua, 1, false);
+        String uno = "{\"premios\":[{\"posicion\":1,\"descripcion\":\"Display\"}]}";
+
+        pedir(deDealers, post("/api/tienda/fechas/" + ajena + "/premios").content(uno)).andExpect(status().isForbidden());
+        pedir(admin, post("/api/admin/fechas/" + ajena + "/premios").content(uno)).andExpect(status().isOk());
+
+        pedir(deDealers, post("/api/tienda/fechas/" + propia + "/premios").content(
+                "{\"premios\":[{\"posicion\":1,\"descripcion\":\"a\"},{\"posicion\":1,\"descripcion\":\"b\"}]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("repetido")));
+        pedir(deDealers, post("/api/tienda/fechas/" + propia + "/premios").content(
+                "{\"premios\":[{\"posicion\":0,\"descripcion\":\"a\"}]}")).andExpect(status().isBadRequest());
+        pedir(deDealers, post("/api/tienda/fechas/" + propia + "/premios").content(
+                "{\"premios\":[{\"posicion\":1,\"descripcion\":\"  \"}]}")).andExpect(status().isBadRequest());
+
+        String r = pedir(deDealers, post("/api/tienda/semanas/2/no-jugada")).andReturn().getResponse().getContentAsString();
+        long noJugada = ((Number) JsonPath.read(r, "$.id")).longValue();
+        pedir(deDealers, post("/api/tienda/fechas/" + noJugada + "/premios").content(uno)).andExpect(status().isBadRequest());
+
+        // al borrar la fecha se van sus premios
+        pedir(admin, delete("/api/admin/fechas/" + ajena)).andExpect(status().isNoContent());
+    }
+
     // ------------------------------------------------------------ estadísticas
 
     @Test

@@ -18,6 +18,7 @@ import { diaCorto, haceCuanto } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
 import { LogoTienda } from '../../ui/LogoTienda'
 import { heraldica } from '../../ui/tiendas'
+import { EditorPremios } from './EditorPremios'
 import { claseCampo } from './estilos'
 import { AvisoResultado, BotonPrincipal, CabeceraAdmin, Campo, Confirmar, Tarjeta, type Resultado } from './piezas'
 
@@ -136,7 +137,14 @@ function ListaFechas({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resul
   const [filtro, setFiltro] = useState<number | null>(null)
   const { fechas, sincronizar, borrar } = useOperaciones(tienda, filtro)
   const [aBorrar, setABorrar] = useState<Fecha | null>(null)
+  const [premiosDe, setPremiosDe] = useState<Fecha | null>(null)
   const lista = fechas.data as Fecha[] | undefined
+
+  /** La fecha anterior (jugada) de la misma tienda: la lista va de la más reciente a la más vieja. */
+  const anteriorDe = (f: Fecha) => {
+    const i = lista?.indexOf(f) ?? -1
+    return lista?.slice(i + 1).find((x) => x.tiendaId === f.tiendaId && x.estado !== 'NO_JUGADA')?.id ?? null
+  }
 
   const sync = (f: Fecha) => {
     avisar(null)
@@ -198,6 +206,13 @@ function ListaFechas({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resul
                       <Icono nombre="visibility" className="text-[18px]" />
                     </Link>
                   )}
+                  {f.estado !== 'NO_JUGADA' && (
+                    <button type="button" onClick={() => setPremiosDe(f)}
+                      aria-label={`Premios de ${f.tienda} semana ${f.semana}`} title="Premios"
+                      className="w-9 h-9 flex items-center justify-center bg-surface-container hover:bg-surface-container-high text-secondary">
+                      <Icono nombre="redeem" className="text-[18px]" />
+                    </button>
+                  )}
                   <button type="button" onClick={() => sync(f)} disabled={f.estado === 'NO_JUGADA' || sincronizando}
                     aria-label={`Sincronizar ${f.tienda} semana ${f.semana}`} title="Sincronizar con TopDeck"
                     className="w-9 h-9 flex items-center justify-center bg-surface-container hover:bg-surface-container-high text-secondary disabled:opacity-30 disabled:pointer-events-none">
@@ -221,6 +236,10 @@ function ListaFechas({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resul
         </ul>
       )}
 
+      {premiosDe && (
+        <EditorPremios fecha={premiosDe} anteriorId={anteriorDe(premiosDe)} deTienda={tienda !== null}
+          cerrar={() => setPremiosDe(null)} avisar={avisar} />
+      )}
       {aBorrar && (
         <Confirmar titulo="¿Borrar esta fecha?" textoConfirmar="Borrar fecha" peligro ocupado={borrar.isPending}
           confirmar={confirmarBorrado} cancelar={() => setABorrar(null)}>

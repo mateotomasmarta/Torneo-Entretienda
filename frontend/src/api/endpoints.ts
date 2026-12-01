@@ -4,7 +4,7 @@ import { consulta, pedir } from './cliente'
 import type {
   AltaFecha, CaraACara, JugadorUnido, Fecha, FechaAdmin, FechaDetalle, FiltrosFechas, FiltrosPartidos, Inscriptos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Semana, Tabla, Tienda,
-  EstadisticasTienda, NuevoUsuarioTienda, UsuarioTienda,
+  EstadisticasTienda, NuevoUsuarioTienda, Premio, UsuarioTienda,
 } from './tipos'
 
 type Senal = { signal?: AbortSignal }
@@ -41,6 +41,8 @@ export const api = {
   sincronizarFecha: (id: number) =>
     pedir<FechaAdmin>(`/api/admin/fechas/${id}/sync`, { metodo: 'POST', admin: true }),
   borrarFecha: (id: number) => pedir<void>(`/api/admin/fechas/${id}`, { metodo: 'DELETE', admin: true }),
+  guardarPremios: (id: number, premios: Premio[]) =>
+    pedir<Premio[]>(`/api/admin/fechas/${id}/premios`, { metodo: 'POST', cuerpo: { premios }, admin: true }),
   unirJugadores: (origenId: number, destinoId: number) =>
     pedir<JugadorAdmin>('/api/admin/jugadores/merge', { metodo: 'POST', cuerpo: { origenId, destinoId }, admin: true }),
   jugadoresUnidos: ({ signal }: Senal = {}) =>
@@ -61,6 +63,8 @@ export const api = {
   sincronizarFechaMiTienda: (id: number) =>
     pedir<FechaAdmin>(`/api/tienda/fechas/${id}/sync`, { metodo: 'POST', admin: true }),
   borrarFechaMiTienda: (id: number) => pedir<void>(`/api/tienda/fechas/${id}`, { metodo: 'DELETE', admin: true }),
+  guardarPremiosMiTienda: (id: number, premios: Premio[]) =>
+    pedir<Premio[]>(`/api/tienda/fechas/${id}/premios`, { metodo: 'POST', cuerpo: { premios }, admin: true }),
   noJugadaMiTienda: (semana: number) =>
     pedir<FechaAdmin>(`/api/tienda/semanas/${semana}/no-jugada`, { metodo: 'POST', admin: true }),
   estadisticasMiTienda: ({ signal }: Senal = {}) =>

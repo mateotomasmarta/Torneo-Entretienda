@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
-import { detalleDeFecha } from '../mocks/datos'
+import { detalleDeFecha, PREMIOS_POR_TIENDA } from '../mocks/datos'
 import { INSCRIPTOS_DE_EJEMPLO } from '../mocks/handlers'
 import { renderizarEn } from '../test/renderizar'
 import { servidor, url } from '../test/servidor'
@@ -128,6 +128,25 @@ describe('Detalle de fecha', () => {
     renderizarEn('/fechas/11')
     await userEvent.click(await screen.findByRole('button', { name: /Participantes/ }))
     expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('No se pudo consultar')
+  })
+
+  it('una fecha próxima muestra sus premios en una tarjeta', async () => {
+    renderizarEn('/fechas/11') // Card Citadel: da sobres
+    const premios = await screen.findByRole('region', { name: 'Premios' })
+    const puestos = within(premios).getAllByRole('listitem')
+    expect(puestos).toHaveLength(PREMIOS_POR_TIENDA[3].length)
+    expect(puestos[0]).toHaveTextContent('1°6 sobres')
+    expect(puestos[3]).toHaveTextContent('4°1 sobre')
+  })
+
+  it('en una fecha terminada cada premio aparece al lado de su puesto en el standing', async () => {
+    renderizarEn('/fechas/9') // Magic Dealers: da crédito
+    const standing = await screen.findByRole('region', { name: 'Standing' })
+    const filas = within(within(standing).getByRole('table')).getAllByRole('row').slice(1)
+    expect(filas[0]).toHaveTextContent('$20.000 en crédito de la tienda')
+    expect(filas[3]).toHaveTextContent('$5.000 en crédito de la tienda')
+    expect(filas[4]).not.toHaveTextContent('crédito')
+    expect(screen.queryByRole('region', { name: 'Premios' })).not.toBeInTheDocument()
   })
 
   it('una fecha terminada no muestra Inscribirse', async () => {

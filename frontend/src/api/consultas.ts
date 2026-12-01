@@ -4,7 +4,7 @@ import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } 
 import { ApiError } from './cliente'
 import { api } from './endpoints'
 import { guardarSesion } from './sesion'
-import type { AltaFecha, FiltrosFechas, FiltrosPartidos, NuevoUsuarioTienda } from './tipos'
+import type { AltaFecha, FiltrosFechas, FiltrosPartidos, NuevoUsuarioTienda, Premio } from './tipos'
 
 /** Cada cuánto se refresca lo que está en vivo (el back sincroniza con TopDeck cada 60 s). */
 export const REFRESCO_EN_VIVO_MS = 60_000
@@ -258,6 +258,16 @@ export function useSincronizarFechaMiTienda() {
 export function useBorrarFechaMiTienda() {
   const invalidar = useInvalidarTodo()
   return useMutation({ mutationFn: (id: number) => api.borrarFechaMiTienda(id), onSuccess: invalidar })
+}
+
+/** Guarda los premios de una fecha (por el panel del admin o el de la tienda, según quién esté logueado). */
+export function useGuardarPremios(deTienda: boolean) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, premios }: { id: number; premios: Premio[] }) =>
+      deTienda ? api.guardarPremiosMiTienda(id, premios) : api.guardarPremios(id, premios),
+    onSuccess: (_, { id }) => qc.invalidateQueries({ queryKey: claves.fecha(id) }),
+  })
 }
 
 export function useNoJugadaMiTienda() {

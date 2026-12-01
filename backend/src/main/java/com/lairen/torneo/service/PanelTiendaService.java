@@ -1,6 +1,8 @@
 package com.lairen.torneo.service;
 
 import com.lairen.torneo.dto.FechaResponse;
+import com.lairen.torneo.dto.PremiosRequest.Premio;
+import com.lairen.torneo.dto.publico.PremioResponse;
 import com.lairen.torneo.entity.Fecha;
 import com.lairen.torneo.entity.Tienda;
 import com.lairen.torneo.entity.Usuario;
@@ -28,6 +30,7 @@ public class PanelTiendaService {
     private final FechaRepository fechas;
     private final TiendaRepository tiendas;
     private final FechaService fechaService;
+    private final PremioService premioService;
 
     /** La tienda del usuario logueado. */
     public Tienda tiendaDe(Long usuarioId) {
@@ -60,6 +63,12 @@ public class PanelTiendaService {
                     + " ya cerró: para borrar esta fecha hablá con el admin");
         }
         fechaService.borrar(fechaId);
+    }
+
+    /** Los premios se pueden cargar o corregir siempre, aun con la semana cerrada: no cambian ninguna tabla. */
+    public List<PremioResponse> guardarPremios(Long usuarioId, long fechaId, List<Premio> premios) {
+        propia(usuarioId, fechaId);
+        return premioService.guardar(fechaId, premios);
     }
 
     /** @return id de la fecha no jugada */

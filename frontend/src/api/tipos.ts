@@ -112,6 +112,14 @@ export interface FechaDetalle {
   rondaActual: number | null
   standing: FilaStanding[]
   rondas: Ronda[]
+  /** Premios por puesto que cargó la tienda (vacío si no cargó). */
+  premios: Premio[]
+}
+
+/** El premio de un puesto, en texto libre ("$20.000 en crédito", "3 sobres"...). */
+export interface Premio {
+  posicion: number
+  descripcion: string
 }
 
 /** Inscriptos a una fecha próxima, según TopDeck (el back guarda la lista un minuto). */

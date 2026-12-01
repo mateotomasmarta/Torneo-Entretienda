@@ -11,6 +11,7 @@ import com.lairen.torneo.dto.publico.JugadorRef;
 import com.lairen.torneo.dto.publico.PartidoJugadorResponse;
 import com.lairen.torneo.dto.publico.PartidoResponse;
 import com.lairen.torneo.dto.publico.PerfilResponse;
+import com.lairen.torneo.dto.publico.PremioResponse;
 import com.lairen.torneo.dto.publico.PerfilResponse.FechaJugada;
 import com.lairen.torneo.dto.publico.PerfilResponse.PorTienda;
 import com.lairen.torneo.dto.publico.ResultadoPartido;
@@ -24,6 +25,7 @@ import com.lairen.torneo.entity.Tienda;
 import com.lairen.torneo.repository.FechaRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.PartidoRepository;
+import com.lairen.torneo.repository.PremioFechaRepository;
 import com.lairen.torneo.repository.ResultadoFechaRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.service.tabla.FilaTabla;
@@ -67,6 +69,7 @@ public class ConsultaService {
     private final JugadorRepository jugadores;
     private final ResultadoFechaRepository resultados;
     private final PartidoRepository partidos;
+    private final PremioFechaRepository premios;
 
     // ------------------------------------------------------------------ tablas
 
@@ -138,7 +141,8 @@ public class ConsultaService {
                 .toList();
         Integer rondaActual = rondas.isEmpty() ? null : rondas.getLast().ronda();
 
-        return new FechaDetalleResponse(FechaPublicaResponse.de(fecha), rondaActual, standing, rondas);
+        List<PremioResponse> premiosDeLaFecha = premios.listarPorFecha(fechaId).stream().map(PremioResponse::de).toList();
+        return new FechaDetalleResponse(FechaPublicaResponse.de(fecha), rondaActual, standing, rondas, premiosDeLaFecha);
     }
 
     // --------------------------------------------------------------- jugadores

@@ -6,6 +6,7 @@ import { ApiError } from '../api/cliente'
 import { useFecha, useTiendas } from '../api/consultas'
 import type { FechaDetalle } from '../api/tipos'
 import { Participantes } from '../componentes/fecha/Participantes'
+import { PremiosFecha } from '../componentes/fecha/PremiosFecha'
 import { VistaFecha } from '../componentes/fecha/VistaFecha'
 import { linkTopDeck } from '../torneo/fecha'
 import { useIdParam, useTitulo } from '../layout/useTitulo'
@@ -44,7 +45,11 @@ export function DetalleFecha() {
           Vale 0 puntos para todos en la tabla general. En la tabla de {detalle.data.fecha.tienda} no cuenta.
         </Vacio>
       ) : (
-        <VistaFecha detalle={detalle.data} />
+        <>
+          {/* antes de que haya standing, los premios van en su tarjeta; después, al lado de cada puesto */}
+          {detalle.data.standing.length === 0 && <PremiosFecha premios={detalle.data.premios} />}
+          <VistaFecha detalle={detalle.data} />
+        </>
       )}
     </div>
   )

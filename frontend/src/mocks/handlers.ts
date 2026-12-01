@@ -3,7 +3,8 @@
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
 import type {
-  AltaFecha, EstadisticasTienda, EstadoFecha, Fecha, FechaAdmin, Inscriptos, JugadorUnido, NuevoUsuarioTienda, UsuarioTienda,
+  AltaFecha, EstadisticasTienda, EstadoFecha, Fecha, FechaAdmin, Inscriptos, JugadorUnido, NuevoUsuarioTienda, Premio,
+  UsuarioTienda,
 } from '../api/tipos'
 import { detalleDeFecha, FECHAS, NOMBRES, TABLA_GENERAL, TABLAS_TIENDA, TIENDAS } from './datos'
 import { buscarJugadores, caraACara, existeJugador, partidosDe, perfilDe } from './jugadores'
@@ -145,6 +146,16 @@ export const ESTADISTICAS_DE_EJEMPLO: EstadisticasTienda = {
   ],
 }
 
+/** Como el back: valida y devuelve los premios ordenados (sin guardarlos: el mock no tiene estado). */
+function guardarPremiosMock(f: Fecha, premios: Premio[]) {
+  if (f.estado === 'NO_JUGADA') return invalido('Una fecha no jugada no tiene premios')
+  const repetido = premios.find((p, i) => premios.findIndex((q) => q.posicion === p.posicion) !== i)
+  if (repetido) return invalido(`El puesto ${repetido.posicion} está repetido`)
+  return HttpResponse.json([...premios]
+    .sort((a, b) => a.posicion - b.posicion)
+    .map((p) => ({ posicion: p.posicion, descripcion: p.descripcion.trim() })))
+}
+
 function handlersTienda(esperar: () => Promise<void> | undefined) {
   const prohibido = (detail: string) =>
     HttpResponse.json({ title: 'Sin permiso', status: 403, detail }, { status: 403 })
@@ -195,6 +206,15 @@ function handlersTienda(esperar: () => Promise<void> | undefined) {
         id: 96, tid: null, tiendaId: TIENDA_DEL_MOCK.id, tienda: TIENDA_DEL_MOCK.nombre, semana, dia: null, inicio: null,
         estado: 'NO_JUGADA', provisoria: false, ultimaSincronizacion: null,
       }), { status: 201 })
+    }),
+    http.post(url('/api/tienda/fechas/:id/premios'), async ({ params, request }) => {
+      await esperar()
+      const falta = sinToken(request)
+      if (falta) return falta
+      const f = FECHAS.find((x) => x.id === Number(params.id))
+      if (!f) return noEncontrado(`No existe la fecha ${params.id}`)
+      if (f.tiendaId !== TIENDA_DEL_MOCK.id) return prohibido(`Esa fecha es de ${f.tienda}, no de tu tienda`)
+      return guardarPremiosMock(f, ((await request.json()) as { premios: Premio[] }).premios)
     }),
     http.get(url('/api/tienda/estadisticas'), async ({ request }) => {
       await esperar()
@@ -247,6 +267,14 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       return FECHAS.some((x) => x.id === Number(params.id))
         ? new HttpResponse(null, { status: 204 })
         : noEncontrado(`No existe la fecha ${params.id}`)
+    }),
+    http.post(url('/api/admin/fechas/:id/premios'), async ({ params, request }) => {
+      await esperar()
+      const falta = sinToken(request)
+      if (falta) return falta
+      const f = FECHAS.find((x) => x.id === Number(params.id))
+      if (!f) return noEncontrado(`No existe la fecha ${params.id}`)
+      return guardarPremiosMock(f, ((await request.json()) as { premios: Premio[] }).premios)
     }),
     http.post(url('/api/admin/semanas'), async ({ request }) => {
       await esperar()

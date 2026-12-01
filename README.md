@@ -308,7 +308,7 @@ Documentación oficial: https://topdeck.gg/docs/tournaments-v2
 | GET | `/api/tablas/general` | Tabla general con descartes y desempates (incluye la fecha en curso, marcada como provisoria) |
 | GET | `/api/tablas/tiendas/{tiendaId}` | Tabla de una tienda con su regla |
 | GET | `/api/fechas?tienda=&semana=&estado=` | Listado de fechas, la más reciente primero (`estado=EN_CURSO` para las fechas en vivo) |
-| GET | `/api/fechas/{id}` | Standing de TopDeck con el récord de cada jugador y las rondas con sus mesas (en vivo si está en curso) |
+| GET | `/api/fechas/{id}` | Standing de TopDeck con el récord de cada jugador, las rondas con sus mesas (en vivo si está en curso) y los premios por puesto |
 | GET | `/api/fechas/{id}/inscriptos` | Inscriptos a una fecha próxima según TopDeck (se guarda un minuto) |
 | GET | `/api/jugadores?buscar=` | Buscador por nombre, sin importar mayúsculas ni acentos (máximo 20) |
 | GET | `/api/jugadores/{id}` | Perfil: posición y total general, promedio de oponente, récord y % de victorias, puntos por tienda (brutos y en cada tabla) e historial con las fechas descartadas |
@@ -329,6 +329,7 @@ Documentación oficial: https://topdeck.gg/docs/tournaments-v2
 | POST | `/api/admin/fechas` | Alta de fecha por link o TID (`{link, tiendaId, semana}`) |
 | POST | `/api/admin/fechas/{id}/sync` | Re-sincroniza una fecha |
 | DELETE | `/api/admin/fechas/{id}` | Borra una fecha y sus resultados |
+| POST | `/api/admin/fechas/{id}/premios` | Premios por puesto, en texto libre (`{premios: [{posicion, descripcion}]}`); reemplaza los anteriores |
 | POST | `/api/admin/jugadores/merge` | Une dos jugadores (`{origenId, destinoId}`); siempre al principal final |
 | GET | `/api/admin/jugadores/unidos` | Cuentas unidas a otra, con su principal (para poder separarlas) |
 | POST | `/api/admin/jugadores/{id}/separar` | Deshace una unión |
@@ -350,6 +351,7 @@ Lo mismo que el admin con las fechas, pero solo las de su tienda. Con la semana 
 | POST | `/api/tienda/fechas` | Alta de fecha de su tienda (`{link, semana}`) |
 | POST | `/api/tienda/fechas/{id}/sync` | Re-sincroniza una de sus fechas |
 | DELETE | `/api/tienda/fechas/{id}` | Borra una de sus fechas, si su semana no cerró |
+| POST | `/api/tienda/fechas/{id}/premios` | Premios por puesto de una de sus fechas (se pueden cambiar siempre) |
 | POST | `/api/tienda/semanas/{numero}/no-jugada` | Marca su fecha de esa semana como no jugada |
 | GET | `/api/tienda/estadisticas` | Asistencia por fecha, jugadores nuevos y habituales |
 

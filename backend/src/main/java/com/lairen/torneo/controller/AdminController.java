@@ -12,6 +12,9 @@ import com.lairen.torneo.dto.ClaveRequest;
 import com.lairen.torneo.dto.SemanaResponse;
 import com.lairen.torneo.dto.UsuarioResponse;
 import com.lairen.torneo.dto.UsuarioTiendaRequest;
+import com.lairen.torneo.dto.PremiosRequest;
+import com.lairen.torneo.dto.publico.PremioResponse;
+import com.lairen.torneo.service.PremioService;
 import com.lairen.torneo.service.FechaService;
 import com.lairen.torneo.service.JugadorService;
 import com.lairen.torneo.service.SemanaService;
@@ -47,6 +50,7 @@ public class AdminController {
     private final FechaService fechas;
     private final JugadorService jugadores;
     private final UsuarioService usuarios;
+    private final PremioService premios;
 
     // ----------------------------------------------------------------- semanas
 
@@ -93,6 +97,13 @@ public class AdminController {
     public FechaResponse sincronizar(@PathVariable long id) {
         fechas.sincronizar(id);
         return fechas.resumen(id);
+    }
+
+    @Operation(summary = "Cargar los premios de una fecha",
+            description = "Uno por puesto, en texto libre. Reemplaza los que había; una lista vacía los borra.")
+    @PostMapping("/fechas/{id}/premios")
+    public List<PremioResponse> premios(@PathVariable long id, @Valid @RequestBody PremiosRequest pedido) {
+        return premios.guardar(id, pedido.premios());
     }
 
     @Operation(summary = "Borrar una fecha con sus resultados y partidos (RF-07)")

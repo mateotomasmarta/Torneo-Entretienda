@@ -56,6 +56,31 @@ describe('Panel de una tienda', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('ya cerró')
   })
 
+  it('carga los premios de una fecha suya', async () => {
+    comoTienda()
+    renderizarEn('/admin/tienda/fechas')
+    const lista = await screen.findByRole('region', { name: 'Fechas cargadas' })
+    // la de la semana 4 (en curso), que tiene una fecha jugada anterior (la de la semana 3)
+    const f = FECHAS.find((x) => x.tiendaId === TIENDA_DEL_MOCK.id && x.estado === 'EN_CURSO')!
+    await userEvent.click(await within(lista).findByRole('button', { name: `Premios de ${f.tienda} semana ${f.semana}` }))
+
+    const editor = screen.getByRole('dialog', { name: 'Premios de la fecha' })
+    // Antigua todavía no cargó premios: arranca con los puestos 1 a 4 vacíos
+    const puestos = await within(editor).findAllByRole('textbox')
+    expect(puestos).toHaveLength(4)
+    await userEvent.type(within(editor).getByLabelText('Premio del puesto 1'), '$15.000 en crédito')
+    await userEvent.type(within(editor).getByLabelText('Premio del puesto 2'), '3 sobres')
+    await userEvent.click(within(editor).getByRole('button', { name: 'Agregar puesto' }))
+    expect(within(editor).getByLabelText('Premio del puesto 5')).toBeInTheDocument()
+
+    // la fecha anterior de Antigua tampoco tiene premios
+    await userEvent.click(within(editor).getByRole('button', { name: /Copiar de la fecha anterior/ }))
+    expect(await within(editor).findByText(/no tenía premios/)).toBeInTheDocument()
+
+    await userEvent.click(within(editor).getByRole('button', { name: 'Guardar premios' }))
+    expect(await screen.findByText(/Premios guardados/)).toHaveTextContent(`Premios guardados: ${f.tienda}, semana ${f.semana} (2 puestos)`)
+  })
+
   it('en Semanas marca como no jugada una semana pendiente', async () => {
     comoTienda()
     renderizarEn('/admin/tienda/semanas')
@@ -131,6 +156,23 @@ describe('Admin · Usuarios', () => {
     await userEvent.click(within(lista).getByRole('button', { name: 'Borrar citadel' }))
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar usuario' }))
     expect(await screen.findByText(/Borrado el usuario/)).toHaveTextContent('Borrado el usuario citadel')
+  })
+
+  it('el admin edita los premios de cualquier tienda y puede copiar los de la fecha anterior', async () => {
+    comoAdmin()
+    renderizarEn('/admin/fechas')
+    const lista = await screen.findByRole('region', { name: 'Fechas cargadas' })
+    const proxima = FECHAS.find((x) => x.estado === 'PROXIMA')! // Card Citadel, ya con sus premios
+    await userEvent.click(await within(lista).findByRole('button', { name: `Premios de ${proxima.tienda} semana ${proxima.semana}` }))
+    const editor = screen.getByRole('dialog', { name: 'Premios de la fecha' })
+    expect(await within(editor).findByLabelText('Premio del puesto 1')).toHaveValue('6 sobres')
+
+    await userEvent.clear(within(editor).getByLabelText('Premio del puesto 1'))
+    await userEvent.click(within(editor).getByRole('button', { name: /Copiar de la fecha anterior/ }))
+    await waitFor(() => expect(within(editor).getByLabelText('Premio del puesto 1')).toHaveValue('6 sobres'))
+    await userEvent.click(within(editor).getByRole('button', { name: 'Quitar el puesto 4' }))
+    await userEvent.click(within(editor).getByRole('button', { name: 'Guardar premios' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('(3 puestos)')
   })
 
   it('un admin que abre el panel de tienda vuelve al suyo', async () => {

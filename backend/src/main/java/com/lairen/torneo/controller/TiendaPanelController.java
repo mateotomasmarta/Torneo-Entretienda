@@ -4,6 +4,8 @@ import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.dto.AltaFechaTiendaRequest;
 import com.lairen.torneo.dto.EstadisticasTiendaResponse;
 import com.lairen.torneo.dto.FechaResponse;
+import com.lairen.torneo.dto.PremiosRequest;
+import com.lairen.torneo.dto.publico.PremioResponse;
 import com.lairen.torneo.dto.publico.TiendaResponse;
 import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.service.EstadisticasTiendaService;
@@ -67,6 +69,15 @@ public class TiendaPanelController {
     public FechaResponse sincronizar(@PathVariable long id, @AuthenticationPrincipal Jwt usuario) {
         panel.sincronizar(usuarioId(usuario), id);
         return fechas.resumen(id);
+    }
+
+    @Operation(summary = "Cargar los premios de una fecha de la tienda",
+            description = "Uno por puesto, en texto libre. Reemplaza los que había; una lista vacía los borra. "
+                    + "403 si es de otra tienda.")
+    @PostMapping("/fechas/{id}/premios")
+    public List<PremioResponse> premios(@PathVariable long id, @Valid @RequestBody PremiosRequest pedido,
+                                        @AuthenticationPrincipal Jwt usuario) {
+        return panel.guardarPremios(usuarioId(usuario), id, pedido.premios());
     }
 
     @Operation(summary = "Borrar una fecha de la tienda",

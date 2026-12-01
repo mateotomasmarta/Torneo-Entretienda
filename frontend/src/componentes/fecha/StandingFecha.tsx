@@ -2,9 +2,10 @@
 // Sin mazo ni tienda del jugador (el back no los tiene). La columna "Mesa / rival" es de la ronda actual.
 
 import { Link } from 'react-router'
-import type { FilaStanding } from '../../api/tipos'
+import type { FilaStanding, Premio } from '../../api/tipos'
 import { textoRecord, type Cruce } from '../../torneo/fecha'
 import { porcentaje } from '../../ui/formato'
+import { Icono } from '../../ui/Icono'
 
 const PODIO: Record<number, string> = {
   1: 'bg-secondary text-on-secondary',
@@ -35,13 +36,24 @@ function CeldaCruce({ cruce, enCurso }: { cruce: Cruce | undefined; enCurso: boo
   )
 }
 
-export function StandingFecha({ standing, cruces, enCurso, titulo }: {
+function PremioDe({ texto }: { texto: string }) {
+  return (
+    <span className="flex items-center gap-1 font-body-sm text-body-sm text-secondary" title="Premio">
+      <Icono nombre="redeem" className="text-[14px]" /> {texto}
+    </span>
+  )
+}
+
+export function StandingFecha({ standing, cruces, enCurso, titulo, premios = [] }: {
   standing: FilaStanding[]
   cruces: Map<number, Cruce>
   /** Si la fecha está en curso, el cruce de la ronda actual se marca en vivo. */
   enCurso: boolean
   titulo: string
+  /** Premios por puesto: se muestran debajo del nombre de quien quedó en ese puesto. */
+  premios?: Premio[]
 }) {
+  const premio = new Map(premios.map((p) => [p.posicion, p.descripcion]))
   return (
     <div className="flex flex-col gap-space-sm">
       <div className="flex items-center justify-between px-1">
@@ -70,6 +82,7 @@ export function StandingFecha({ standing, cruces, enCurso, titulo }: {
                   <Link to={`/jugadores/${f.jugador.id}`} className="font-title-md text-title-md text-on-surface group-hover:text-primary transition-colors">
                     {f.jugador.nombre}
                   </Link>
+                  {premio.has(f.posicion) && <PremioDe texto={premio.get(f.posicion)!} />}
                 </td>
                 <td className="py-3 px-4 text-right datos">
                   <span className={`font-headline-sm text-headline-sm ${f.posicion === 1 ? 'text-secondary' : 'text-on-surface'}`}>{f.puntos}</span>
@@ -102,6 +115,7 @@ export function StandingFecha({ standing, cruces, enCurso, titulo }: {
                     {textoRecord(f.record)}{f.record.byes > 0 ? ` +${f.record.byes} bye` : ''}
                     {cruce && (cruce.rival ? ` · Mesa ${cruce.mesa} vs ${cruce.rival.nombre}` : ' · Bye')}
                   </span>
+                  {premio.has(f.posicion) && <PremioDe texto={premio.get(f.posicion)!} />}
                 </div>
               </div>
               <div className="flex flex-col items-end shrink-0 datos">

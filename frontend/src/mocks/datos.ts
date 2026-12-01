@@ -1,7 +1,7 @@
 // Datos de ejemplo para desarrollar sin el back (npm run dev:mock) y para los tests.
 // Inventados: no son jugadores reales.
 
-import type { Balance, Fecha, FechaDetalle, FilaStanding, FilaTabla, JugadorRef, Partido, Ronda, Tabla, Tienda } from '../api/tipos'
+import type { Balance, Fecha, FechaDetalle, FilaStanding, FilaTabla, JugadorRef, Partido, Premio, Ronda, Tabla, Tienda } from '../api/tipos'
 
 export const TIENDAS: Tienda[] = [
   { id: 1, nombre: 'Magic Dealers', regla: 'DEALERS', diaJuego: 'Lunes',
@@ -150,14 +150,32 @@ function generarDetalle(f: Fecha, cantidad: number, rondas: number, enCurso: boo
     .sort((a, b) => puntos.get(b)! - puntos.get(a)! || omw.get(b)! - omw.get(a)!)
     .map((id, i) => ({ posicion: i + 1, jugador: ref(id), puntos: puntos.get(id)!, datoOponente: omw.get(id)!, record: record.get(id)! }))
 
-  return { fecha: f, rondaActual: rondas, standing, rondas: listaRondas }
+  return { fecha: f, rondaActual: rondas, standing, rondas: listaRondas, premios: premiosDe(f) }
 }
+
+/** Premios de ejemplo: Dealers da crédito y Citadel sobres; Antigua no cargó. */
+export const PREMIOS_POR_TIENDA: Record<number, Premio[]> = {
+  1: [
+    { posicion: 1, descripcion: '$20.000 en crédito de la tienda' },
+    { posicion: 2, descripcion: '$12.000 en crédito de la tienda' },
+    { posicion: 3, descripcion: '$8.000 en crédito de la tienda' },
+    { posicion: 4, descripcion: '$5.000 en crédito de la tienda' },
+  ],
+  3: [
+    { posicion: 1, descripcion: '6 sobres' },
+    { posicion: 2, descripcion: '4 sobres' },
+    { posicion: 3, descripcion: '2 sobres' },
+    { posicion: 4, descripcion: '1 sobre' },
+  ],
+}
+
+const premiosDe = (f: Fecha): Premio[] => (f.estado === 'NO_JUGADA' ? [] : PREMIOS_POR_TIENDA[f.tiendaId] ?? [])
 
 /** Detalle de cualquier fecha de los datos de ejemplo (undefined si no existe). */
 export function detalleDeFecha(id: number): FechaDetalle | undefined {
   const f = FECHAS.find((x) => x.id === id)
   if (!f) return undefined
-  if (f.estado === 'NO_JUGADA' || f.estado === 'PROXIMA') return { fecha: f, rondaActual: null, standing: [], rondas: [] }
+  if (f.estado === 'NO_JUGADA' || f.estado === 'PROXIMA') return { fecha: f, rondaActual: null, standing: [], rondas: [], premios: premiosDe(f) }
   if (f.estado === 'EN_CURSO') return generarDetalle(f, 15, 3, true)
   return generarDetalle(f, 12 + (f.id % 4), 4, false)
 }
