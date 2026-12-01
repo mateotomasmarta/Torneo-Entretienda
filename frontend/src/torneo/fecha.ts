@@ -1,6 +1,17 @@
 // Ayudas para mostrar una fecha (standing y mesas).
 
-import type { Balance, JugadorRef, Ronda } from '../api/tipos'
+import type { Balance, Fecha, JugadorRef, Ronda } from '../api/tipos'
+
+/** La próxima fecha a jugarse: la que empieza antes (las que no tienen horario van al final). */
+export function proximaFecha(proximas: Fecha[] | undefined): Fecha | undefined {
+  const clave = (f: Fecha) => f.inicio ?? (f.dia ? `${f.dia}T23:59:59Z` : '9999')
+  return [...(proximas ?? [])].sort((a, b) => clave(a).localeCompare(clave(b)))[0]
+}
+
+/** Página del torneo en TopDeck: la misma del link que se carga en el admin, donde se inscribe la gente. */
+export function linkTopDeck(tid: string) {
+  return `https://topdeck.gg/event/${encodeURIComponent(tid)}`
+}
 
 export interface Cruce {
   mesa: number | null

@@ -6,6 +6,7 @@ import { ApiError } from '../api/cliente'
 import { useFecha, useTiendas } from '../api/consultas'
 import type { FechaDetalle } from '../api/tipos'
 import { VistaFecha } from '../componentes/fecha/VistaFecha'
+import { linkTopDeck } from '../torneo/fecha'
 import { useIdParam, useTitulo } from '../layout/useTitulo'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 import { EstadoFecha } from '../ui/EstadoFecha'
@@ -100,8 +101,14 @@ function Cabecera({ detalle }: { detalle: FechaDetalle }) {
             Ver en vivo <Icono nombre="bolt" className="text-[16px]" />
           </Link>
         )}
-        {fecha.tid && (
-          <a href={`https://topdeck.gg/event/${encodeURIComponent(fecha.tid)}`} target="_blank" rel="noopener noreferrer"
+        {fecha.estado === 'PROXIMA' && fecha.tid && (
+          <a href={linkTopDeck(fecha.tid)} target="_blank" rel="noopener noreferrer"
+            className="flex items-center justify-center gap-2 px-5 py-2.5 bg-primary-container hover:bg-inverse-primary text-on-primary font-label-md text-label-md uppercase tracking-wider shadow-brasa-fuerte transition-colors">
+            <Icono nombre="how_to_reg" className="text-[18px]" /> Inscribirse
+          </a>
+        )}
+        {fecha.tid && fecha.estado !== 'PROXIMA' && (
+          <a href={linkTopDeck(fecha.tid)} target="_blank" rel="noopener noreferrer"
             className="flex items-center gap-1 font-label-sm text-label-sm uppercase tracking-widest text-primary hover:underline">
             Ver en TopDeck.gg <Icono nombre="open_in_new" className="text-[14px]" />
           </a>

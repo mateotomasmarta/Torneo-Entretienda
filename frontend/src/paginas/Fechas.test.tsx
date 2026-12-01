@@ -92,9 +92,19 @@ describe('Detalle de fecha', () => {
     expect(await screen.findByText('Esta fecha no se jugó')).toBeInTheDocument()
   })
 
-  it('una fecha próxima todavía no tiene emparejamientos', async () => {
+  it('una fecha próxima todavía no tiene emparejamientos y deja inscribirse en TopDeck', async () => {
     renderizarEn('/fechas/11')
     expect(await screen.findByText('Todavía no hay emparejamientos')).toBeInTheDocument()
+    const inscribirse = screen.getByRole('link', { name: /Inscribirse/ })
+    expect(inscribirse).toHaveAttribute('href', 'https://topdeck.gg/event/lairen-citadel-s4')
+    expect(inscribirse).toHaveAttribute('target', '_blank')
+    expect(screen.queryByRole('link', { name: /Ver en TopDeck/ })).not.toBeInTheDocument()
+  })
+
+  it('una fecha terminada no muestra Inscribirse', async () => {
+    renderizarEn('/fechas/9')
+    await screen.findByRole('heading', { level: 1 })
+    expect(screen.queryByRole('link', { name: /Inscribirse/ })).not.toBeInTheDocument()
   })
 
   it('una fecha que no existe muestra el 404', async () => {

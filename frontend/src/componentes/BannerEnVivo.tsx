@@ -1,15 +1,24 @@
 // Banner "En vivo": design/stitch/inicio_tabla_general (Live Tournament Marquee Rail) y su versión mobile.
-// Solo aparece si hay una fecha en curso.
+// Si hay una fecha en curso, la muestra; si no, anuncia la próxima fecha cargada (si hay).
 
 import { Link } from 'react-router'
-import { useFecha, useFechasEnCurso } from '../api/consultas'
+import { useFecha, useFechas, useFechasEnCurso, useTiendas } from '../api/consultas'
+import type { Fecha } from '../api/tipos'
+import { proximaFecha } from '../torneo/fecha'
+import { diaCorto, momentoArgentina } from '../ui/formato'
 import { Icono } from '../ui/Icono'
+import { LogoTienda } from '../ui/LogoTienda'
+import { heraldica } from '../ui/tiendas'
 
 export function BannerEnVivo() {
   const { data: enCurso } = useFechasEnCurso()
+  const { data: proximas } = useFechas({ estado: 'PROXIMA' })
   const fecha = enCurso?.[0]
   const { data: detalle } = useFecha(fecha?.id, { enVivo: true })
-  if (!fecha) return null
+  if (!fecha) {
+    const proxima = enCurso ? proximaFecha(proximas) : undefined
+    return proxima ? <BannerProxima fecha={proxima} otras={(proximas?.length ?? 1) - 1} /> : null
+  }
 
   const ultima = detalle?.rondas.at(-1)
   const mesasEnJuego = ultima?.partidos.filter((p) => p.resultado === 'EN_JUEGO').length ?? 0
@@ -52,6 +61,44 @@ export function BannerEnVivo() {
             <Icono nombre="bolt" className="text-[16px] group-hover:translate-x-0.5 transition-transform" />
           </Link>
         </div>
+      </div>
+    </section>
+  )
+}
+
+/** Sin nada en vivo: anuncia la próxima fecha cargada, con su tienda, día y horario. */
+function BannerProxima({ fecha, otras }: { fecha: Fecha; otras: number }) {
+  const { data: tiendas } = useTiendas()
+  const regla = tiendas?.find((t) => t.id === fecha.tiendaId)?.regla
+  const h = heraldica(regla)
+  const momento = fecha.inicio ? momentoArgentina(fecha.inicio) : null
+  const cuando = momento ? `${momento.dia} ${momento.fecha} · ${momento.hora} hs` : diaCorto(fecha.dia)
+
+  return (
+    <section aria-label="Nueva fecha" className="w-full bg-surface-container-lowest relative overflow-hidden py-3">
+      <div className="absolute inset-0 bg-gradient-to-r from-secondary/10 via-secondary/5 to-transparent pointer-events-none" />
+      <div className="contenedor flex items-center justify-between gap-space-sm relative z-10">
+        <div className="flex items-center gap-3 min-w-0">
+          <LogoTienda regla={regla} className="h-8 w-8 shrink-0" />
+          <div className="flex flex-col md:flex-row md:items-center md:gap-2 min-w-0">
+            <span className="font-label-md text-label-md uppercase tracking-widest text-secondary font-bold">
+              Nueva fecha<span className="md:hidden"> • <span className={h.texto}>{fecha.tienda}</span></span>
+            </span>
+            <span className="hidden md:inline text-outline-variant font-body-sm">•</span>
+            <span className="font-body-sm text-body-sm md:font-headline-sm md:text-headline-sm text-on-surface tracking-wide truncate">
+              <span className={`hidden md:inline ${h.texto}`}>{fecha.tienda} — </span>
+              {cuando || `Semana ${fecha.semana}`}
+              {otras > 0 && <span className="text-outline"> (+{otras} más)</span>}
+            </span>
+          </div>
+        </div>
+        <Link
+          to={`/fechas/${fecha.id}`}
+          className="group shrink-0 px-2.5 py-1.5 sm:px-4 sm:py-2 bg-secondary-container hover:bg-secondary text-on-secondary-container hover:text-on-secondary font-label-sm text-label-sm sm:font-label-md sm:text-label-md uppercase tracking-wider flex items-center gap-2 transition-all duration-300"
+        >
+          <span>Ver fecha</span>
+          <Icono nombre="arrow_forward" className="text-[16px] group-hover:translate-x-0.5 transition-transform" />
+        </Link>
       </div>
     </section>
   )

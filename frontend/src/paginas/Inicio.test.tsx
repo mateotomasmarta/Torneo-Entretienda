@@ -70,13 +70,38 @@ describe('Inicio', () => {
     expect(within(banner).getByRole('link')).toHaveAttribute('href', '/en-vivo')
   })
 
-  it('sin fecha en curso no hay banner', async () => {
-    const terminadas = FECHAS.filter((f) => f.estado !== 'EN_CURSO')
-    servidor.use(http.get(url('/api/fechas'), ({ request }) =>
-      HttpResponse.json(new URL(request.url).searchParams.get('estado') === 'EN_CURSO' ? [] : terminadas)))
+  /** Las fechas de ejemplo sin las que tengan alguno de estos estados. */
+  const fechasSin = (...estados: string[]) => {
+    const quedan = FECHAS.filter((f) => !estados.includes(f.estado))
+    servidor.use(http.get(url('/api/fechas'), ({ request }) => {
+      const estado = new URL(request.url).searchParams.get('estado')
+      return HttpResponse.json(estado ? quedan.filter((f) => f.estado === estado) : quedan)
+    }))
+  }
+
+  it('sin fecha en curso anuncia la próxima, con su tienda, día y horario', async () => {
+    fechasSin('EN_CURSO')
+    renderizarEn('/')
+    const banner = await screen.findByRole('region', { name: 'Nueva fecha' })
+    expect(screen.queryByRole('region', { name: 'Fecha en vivo' })).not.toBeInTheDocument()
+    const proxima = FECHAS.find((f) => f.estado === 'PROXIMA')!
+    expect(banner).toHaveTextContent(proxima.tienda)
+    expect(banner).toHaveTextContent(/Viernes 0?4\/12 · 19:00 hs/)
+    expect(within(banner).getByRole('link', { name: /Ver fecha/ })).toHaveAttribute('href', `/fechas/${proxima.id}`)
+  })
+
+  it('sin fecha en curso ni próxima no hay banner', async () => {
+    fechasSin('EN_CURSO', 'PROXIMA')
     renderizarEn('/')
     await screen.findByRole('table')
     expect(screen.queryByRole('region', { name: 'Fecha en vivo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Nueva fecha' })).not.toBeInTheDocument()
+  })
+
+  it('con una fecha en vivo no anuncia la próxima', async () => {
+    renderizarEn('/')
+    await screen.findByRole('region', { name: 'Fecha en vivo' })
+    expect(screen.queryByRole('region', { name: 'Nueva fecha' })).not.toBeInTheDocument()
   })
 
   it('la pestaña de una tienda cambia la tabla y queda en la URL', async () => {
