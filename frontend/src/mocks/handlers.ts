@@ -2,11 +2,23 @@
 
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
-import type { AltaFecha, EstadoFecha, Fecha, FechaAdmin, JugadorUnido } from '../api/tipos'
+import type { AltaFecha, EstadoFecha, Fecha, FechaAdmin, Inscriptos, JugadorUnido } from '../api/tipos'
 import { detalleDeFecha, FECHAS, NOMBRES, TABLA_GENERAL, TABLAS_TIENDA, TIENDAS } from './datos'
 import { buscarJugadores, caraACara, existeJugador, partidosDe, perfilDe } from './jugadores'
 
 export const url = (ruta: string) => API_URL + ruta
+
+/** Inscriptos de la fecha próxima: tres que ya jugaron y una nueva. */
+export const INSCRIPTOS_DE_EJEMPLO: Inscriptos = {
+  cantidad: 4,
+  inscriptos: [
+    { nombre: NOMBRES[1], jugador: { id: 2, nombre: NOMBRES[1] } },
+    { nombre: NOMBRES[0], jugador: { id: 1, nombre: NOMBRES[0] } },
+    { nombre: NOMBRES[2], jugador: { id: 3, nombre: NOMBRES[2] } },
+    { nombre: 'Valentina Nueva', jugador: null },
+  ].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
+  actualizado: '2026-12-04T18:00:00Z',
+}
 
 const noEncontrado = (detail: string) =>
   HttpResponse.json({ type: 'about:blank', title: 'No encontrado', status: 404, detail }, { status: 404 })
@@ -39,6 +51,16 @@ export function crearHandlers(espera = 0) {
       await esperar()
       const detalle = detalleDeFecha(Number(params.id))
       return detalle ? HttpResponse.json(detalle) : noEncontrado(`No existe la fecha ${params.id}`)
+    }),
+    http.get(url('/api/fechas/:id/inscriptos'), async ({ params }) => {
+      await esperar()
+      const f = FECHAS.find((x) => x.id === Number(params.id))
+      if (!f) return noEncontrado(`No existe la fecha ${params.id}`)
+      if (f.estado !== 'PROXIMA') {
+        return HttpResponse.json({ title: 'Dato inválido', status: 400,
+          detail: 'La inscripción solo está abierta en las fechas próximas' }, { status: 400 })
+      }
+      return HttpResponse.json(INSCRIPTOS_DE_EJEMPLO)
     }),
     http.get(url('/api/jugadores'), async ({ request }) => {
       await esperar()

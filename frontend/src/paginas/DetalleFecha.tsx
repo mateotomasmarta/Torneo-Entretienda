@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { ApiError } from '../api/cliente'
 import { useFecha, useTiendas } from '../api/consultas'
 import type { FechaDetalle } from '../api/tipos'
+import { Participantes } from '../componentes/fecha/Participantes'
 import { VistaFecha } from '../componentes/fecha/VistaFecha'
 import { linkTopDeck } from '../torneo/fecha'
 import { useIdParam, useTitulo } from '../layout/useTitulo'
@@ -102,10 +103,13 @@ function Cabecera({ detalle }: { detalle: FechaDetalle }) {
           </Link>
         )}
         {fecha.estado === 'PROXIMA' && fecha.tid && (
-          <a href={linkTopDeck(fecha.tid)} target="_blank" rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 px-5 py-2.5 bg-primary-container hover:bg-inverse-primary text-on-primary font-label-md text-label-md uppercase tracking-wider shadow-brasa-fuerte transition-colors">
-            <Icono nombre="how_to_reg" className="text-[18px]" /> Inscribirse
-          </a>
+          <div className="flex flex-col sm:flex-row gap-space-sm">
+            <a href={linkTopDeck(fecha.tid)} target="_blank" rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 px-5 py-2.5 bg-primary-container hover:bg-inverse-primary text-on-primary font-label-md text-label-md uppercase tracking-wider shadow-brasa-fuerte transition-colors">
+              <Icono nombre="how_to_reg" className="text-[18px]" /> Inscribirse
+            </a>
+            <Participantes fechaId={fecha.id} />
+          </div>
         )}
         {fecha.tid && fecha.estado !== 'PROXIMA' && (
           <a href={linkTopDeck(fecha.tid)} target="_blank" rel="noopener noreferrer"

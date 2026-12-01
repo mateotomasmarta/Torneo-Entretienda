@@ -80,10 +80,14 @@ class PublicoControllerTest {
     }
 
     long cargar(String tid, long tienda, String status, TopDeckTorneo torneo) {
+        return cargar(tid, tienda, status, torneo, 1);
+    }
+
+    long cargar(String tid, long tienda, String status, TopDeckTorneo torneo, int semana) {
         when(topdeck.obtenerInfo(tid))
                 .thenReturn(new TopDeckInfo(tid, tid, "Lairen: La Historia", "", INICIO, null, status));
         when(topdeck.obtenerTorneo(tid)).thenReturn(torneo);
-        return fechaService.alta(tid, tienda, 1, null);
+        return fechaService.alta(tid, tienda, semana, null);
     }
 
     @BeforeEach
@@ -251,5 +255,26 @@ class PublicoControllerTest {
                 .andExpect(jsonPath("$.partidos", hasSize(4)));
 
         mvc.perform(get("/api/jugadores/" + mateo + "/vs/" + mateoSegunda)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void losInscriptosDeUnaFechaProximaSalenDeTopDeck() throws Exception {
+        long proxima = cargar("p1", dealers, TopDeckInfo.NO_EMPEZADO, new TopDeckTorneo(null, List.of(), List.of()), 2);
+        // ya en TopDeck se anotaron: la 2da cuenta de Mateo (unida), Carlos y alguien que nunca jugó
+        when(topdeck.obtenerTorneo("p1")).thenReturn(new TopDeckTorneo(null, List.of(
+                fila(1, "nuevo", "Valentina Nueva", 0), fila(2, "mateo-2", "Mateo 2da cuenta", 0),
+                fila(3, "carlos", "Carlos", 0)), List.of()));
+
+        mvc.perform(get("/api/fechas/" + proxima + "/inscriptos"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cantidad").value(3))
+                .andExpect(jsonPath("$.inscriptos[*].nombre", contains("Carlos", "Mateo 2da cuenta", "Valentina Nueva")))
+                .andExpect(jsonPath("$.inscriptos[0].jugador.id").value(carlos))
+                .andExpect(jsonPath("$.inscriptos[1].jugador.nombre").value("Mateo")) // la cuenta unida va como su principal
+                .andExpect(jsonPath("$.inscriptos[2].jugador").value(nullValue()));
+
+        // una fecha que ya empezó no tiene inscripción
+        mvc.perform(get("/api/fechas/" + fechaAntigua + "/inscriptos")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/fechas/999999/inscriptos")).andExpect(status().isNotFound());
     }
 }

@@ -1,8 +1,11 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { detalleDeFecha } from '../mocks/datos'
+import { INSCRIPTOS_DE_EJEMPLO } from '../mocks/handlers'
 import { renderizarEn } from '../test/renderizar'
+import { servidor, url } from '../test/servidor'
 
 describe('Listado de fechas', () => {
   it('agrupa las fechas por semana, de la más reciente a la más vieja', async () => {
@@ -99,6 +102,32 @@ describe('Detalle de fecha', () => {
     expect(inscribirse).toHaveAttribute('href', 'https://topdeck.gg/event/lairen-citadel-s4')
     expect(inscribirse).toHaveAttribute('target', '_blank')
     expect(screen.queryByRole('link', { name: /Ver en TopDeck/ })).not.toBeInTheDocument()
+  })
+
+  it('una fecha próxima muestra cuántos participantes hay y la lista en un popup', async () => {
+    renderizarEn('/fechas/11')
+    const boton = await screen.findByRole('button', { name: `Participantes: ${INSCRIPTOS_DE_EJEMPLO.cantidad}` })
+    await userEvent.click(boton)
+
+    const popup = screen.getByRole('dialog', { name: 'Inscriptos' })
+    const filas = within(within(popup).getByRole('list', { name: 'Lista de inscriptos' })).getAllByRole('listitem')
+    expect(filas).toHaveLength(INSCRIPTOS_DE_EJEMPLO.cantidad)
+    INSCRIPTOS_DE_EJEMPLO.inscriptos.forEach((i, n) => expect(filas[n]).toHaveTextContent(i.nombre))
+    // los que ya jugaron llevan a su perfil; los nuevos se marcan
+    const conPerfil = INSCRIPTOS_DE_EJEMPLO.inscriptos.find((i) => i.jugador)!
+    expect(within(popup).getByRole('link', { name: conPerfil.nombre })).toHaveAttribute('href', `/jugadores/${conPerfil.jugador!.id}`)
+    expect(within(filas.find((li) => li.textContent?.includes('Valentina Nueva'))!).getByText('Nuevo')).toBeInTheDocument()
+
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('si TopDeck no responde, el popup muestra el error', async () => {
+    servidor.use(http.get(url('/api/fechas/:id/inscriptos'), () =>
+      HttpResponse.json({ title: 'Dato inválido', status: 400, detail: 'No se pudo consultar' }, { status: 400 })))
+    renderizarEn('/fechas/11')
+    await userEvent.click(await screen.findByRole('button', { name: /Participantes/ }))
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('No se pudo consultar')
   })
 
   it('una fecha terminada no muestra Inscribirse', async () => {

@@ -110,6 +110,21 @@ export interface FechaDetalle {
   rondas: Ronda[]
 }
 
+/** Inscriptos a una fecha próxima, según TopDeck (el back guarda la lista un minuto). */
+export interface Inscriptos {
+  cantidad: number
+  /** Ordenados por nombre. */
+  inscriptos: Inscripto[]
+  actualizado: Instante
+}
+
+export interface Inscripto {
+  /** Como figura en TopDeck. */
+  nombre: string
+  /** null si todavía no jugó ninguna fecha. */
+  jugador: JugadorRef | null
+}
+
 // ------------------------------------------------------------- jugadores
 
 export interface JugadorBusqueda {

@@ -2,7 +2,7 @@
 
 import { consulta, pedir } from './cliente'
 import type {
-  AltaFecha, CaraACara, JugadorUnido, Fecha, FechaAdmin, FechaDetalle, FiltrosFechas, FiltrosPartidos, JugadorAdmin,
+  AltaFecha, CaraACara, JugadorUnido, Fecha, FechaAdmin, FechaDetalle, FiltrosFechas, FiltrosPartidos, Inscriptos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Semana, Tabla, Tienda,
 } from './tipos'
 
@@ -17,6 +17,7 @@ export const api = {
   fechas: (filtros: FiltrosFechas = {}, { signal }: Senal = {}) =>
     pedir<Fecha[]>(`/api/fechas${consulta(filtros)}`, { signal }),
   fecha: (id: number, { signal }: Senal = {}) => pedir<FechaDetalle>(`/api/fechas/${id}`, { signal }),
+  inscriptos: (id: number, { signal }: Senal = {}) => pedir<Inscriptos>(`/api/fechas/${id}/inscriptos`, { signal }),
   buscarJugadores: (texto: string, { signal }: Senal = {}) =>
     pedir<JugadorBusqueda[]>(`/api/jugadores${consulta({ buscar: texto.trim() })}`, { signal }),
   perfil: (id: number, { signal }: Senal = {}) => pedir<Perfil>(`/api/jugadores/${id}`, { signal }),

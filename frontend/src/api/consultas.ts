@@ -35,6 +35,7 @@ export const claves = {
   fechas: ['fechas'] as const,
   listaFechas: (f: FiltrosFechas) => ['fechas', 'lista', f] as const,
   fecha: (id: number) => ['fechas', 'detalle', id] as const,
+  inscriptos: (id: number) => ['fechas', 'inscriptos', id] as const,
   jugadores: ['jugadores'] as const,
   busqueda: (texto: string) => ['jugadores', 'buscar', texto] as const,
   perfil: (id: number) => ['jugadores', 'perfil', id] as const,
@@ -90,6 +91,16 @@ export function useFecha(id: number | undefined, { enVivo = false } = {}) {
     queryFn: ({ signal }) => api.fecha(id!, { signal }),
     enabled: id !== undefined,
     refetchInterval: (q) => (enVivo || q.state.data?.fecha.estado === 'EN_CURSO' ? REFRESCO_EN_VIVO_MS : false),
+  })
+}
+
+/** Inscriptos a una fecha próxima. Se refresca cada minuto mientras la página está abierta. */
+export function useInscriptos(id: number | undefined) {
+  return useQuery({
+    queryKey: claves.inscriptos(id ?? 0),
+    queryFn: ({ signal }) => api.inscriptos(id!, { signal }),
+    enabled: id !== undefined,
+    refetchInterval: REFRESCO_EN_VIVO_MS,
   })
 }
 
