@@ -4,7 +4,7 @@ import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } 
 import { ApiError } from './cliente'
 import { api } from './endpoints'
 import { guardarSesion } from './sesion'
-import type { AltaFecha, FiltrosFechas, FiltrosPartidos } from './tipos'
+import type { AltaFecha, FiltrosFechas, FiltrosPartidos, NuevoUsuarioTienda } from './tipos'
 
 /** Cada cuánto se refresca lo que está en vivo (el back sincroniza con TopDeck cada 60 s). */
 export const REFRESCO_EN_VIVO_MS = 60_000
@@ -42,6 +42,9 @@ export const claves = {
   partidos: (id: number, f: FiltrosPartidos) => ['jugadores', 'partidos', id, f] as const,
   caraACara: (id: number, rivalId: number) => ['jugadores', 'vs', id, rivalId] as const,
   unidos: ['jugadores', 'unidos'] as const,
+  usuarios: ['usuarios'] as const,
+  miTiendaFechas: ['mi-tienda', 'fechas'] as const,
+  miTiendaEstadisticas: ['mi-tienda', 'estadisticas'] as const,
 }
 
 // -------------------------------------------------------------- públicos
@@ -202,4 +205,62 @@ export function useJugadoresUnidos() {
 export function useSepararJugador() {
   const invalidar = useInvalidarTodo()
   return useMutation({ mutationFn: (id: number) => api.separarJugador(id), onSuccess: invalidar })
+}
+
+/** Usuarios de tienda (admin). */
+export function useUsuarios() {
+  return useQuery({ queryKey: claves.usuarios, queryFn: ({ signal }) => api.usuarios({ signal }) })
+}
+
+export function useCrearUsuario() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (nuevo: NuevoUsuarioTienda) => api.crearUsuario(nuevo),
+    onSuccess: () => qc.invalidateQueries({ queryKey: claves.usuarios }),
+  })
+}
+
+export function useCambiarClave() {
+  return useMutation({ mutationFn: ({ id, password }: { id: number; password: string }) => api.cambiarClave(id, password) })
+}
+
+export function useBorrarUsuario() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api.borrarUsuario(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: claves.usuarios }),
+  })
+}
+
+// ------------------------------------------------------- panel de tienda
+
+export function useFechasDeMiTienda({ enabled = true } = {}) {
+  return useQuery({ queryKey: claves.miTiendaFechas, queryFn: ({ signal }) => api.fechasDeMiTienda({ signal }), enabled })
+}
+
+export function useEstadisticasMiTienda() {
+  return useQuery({ queryKey: claves.miTiendaEstadisticas, queryFn: ({ signal }) => api.estadisticasMiTienda({ signal }) })
+}
+
+export function useAltaFechaMiTienda() {
+  const invalidar = useInvalidarTodo()
+  return useMutation({
+    mutationFn: ({ link, semana }: { link: string; semana: number }) => api.altaFechaMiTienda(link, semana),
+    onSuccess: invalidar,
+  })
+}
+
+export function useSincronizarFechaMiTienda() {
+  const invalidar = useInvalidarTodo()
+  return useMutation({ mutationFn: (id: number) => api.sincronizarFechaMiTienda(id), onSuccess: invalidar })
+}
+
+export function useBorrarFechaMiTienda() {
+  const invalidar = useInvalidarTodo()
+  return useMutation({ mutationFn: (id: number) => api.borrarFechaMiTienda(id), onSuccess: invalidar })
+}
+
+export function useNoJugadaMiTienda() {
+  const invalidar = useInvalidarTodo()
+  return useMutation({ mutationFn: (semana: number) => api.noJugadaMiTienda(semana), onSuccess: invalidar })
 }

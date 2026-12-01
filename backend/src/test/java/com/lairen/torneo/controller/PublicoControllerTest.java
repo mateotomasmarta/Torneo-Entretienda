@@ -126,7 +126,9 @@ class PublicoControllerTest {
     void listaLasTiendas() throws Exception {
         mvc.perform(get("/api/tiendas"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].nombre", contains("Magic Dealers", "Antigua", "Card Citadel")));
+                .andExpect(jsonPath("$[*].nombre", contains("Magic Dealers", "Antigua", "Card Citadel")))
+                .andExpect(jsonPath("$[*].diaJuego", contains("Lunes", "Martes", "Viernes")))
+                .andExpect(jsonPath("$[1].direccion").value("Av. Cabildo 3652, C1429AAU Cdad. Autónoma de Buenos Aires"));
     }
 
     @Test

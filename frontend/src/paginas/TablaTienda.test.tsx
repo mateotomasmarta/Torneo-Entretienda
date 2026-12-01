@@ -29,8 +29,9 @@ describe('Tabla de tienda', () => {
 
   it('muestra la próxima fecha en hora argentina', async () => {
     renderizarEn('/tiendas/3')
-    expect(await screen.findByText('Viernes')).toBeInTheDocument() // 2026-12-04 22:00 UTC
-    expect(screen.getByText(/19:00 hs/)).toBeInTheDocument()
+    // 2026-12-04 22:00 UTC (también dice "Viernes" la info de la tienda: se busca junto a la hora)
+    const hora = await screen.findByText(/19:00 hs/)
+    expect(hora.parentElement).toHaveTextContent('Viernes')
   })
 
   it('con una fecha en curso muestra "En vivo" en lugar de la próxima', async () => {
@@ -75,6 +76,24 @@ describe('Tabla de tienda', () => {
     expect(within(items[1]).getByRole('link')).toHaveAttribute('href', '/fechas/7')
     expect(items[2]).toHaveTextContent('No se jugó')
     expect(within(items[2]).queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('muestra el día y la dirección, y "Ver en Maps" deja elegir Google Maps o Waze', async () => {
+    renderizarEn('/tiendas/3')
+    const info = await screen.findByRole('region', { name: 'Información' })
+    expect(info).toHaveTextContent('Viernes')
+    expect(info).toHaveTextContent('Solís 523, C1008 Cdad. Autónoma de Buenos Aires')
+
+    const boton = within(info).getByRole('button', { name: /Ver en Maps/ })
+    expect(boton).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(boton)
+    const opciones = within(info).getByRole('list', { name: 'Abrir con' })
+    const direccion = encodeURIComponent('Solís 523, C1008 Cdad. Autónoma de Buenos Aires')
+    expect(within(opciones).getByRole('link', { name: /Google Maps/ }))
+      .toHaveAttribute('href', `https://www.google.com/maps/search/?api=1&query=${direccion}`)
+    const waze = within(opciones).getByRole('link', { name: /Waze/ })
+    expect(waze).toHaveAttribute('href', `https://waze.com/ul?q=${direccion}&navigate=yes`)
+    expect(waze).toHaveAttribute('target', '_blank')
   })
 
   it('una tienda que no existe muestra el 404', async () => {

@@ -72,7 +72,7 @@ public class ConsultaService {
 
     public List<TiendaResponse> tiendas() {
         return tiendas.listarTodos().stream()
-                .map(t -> new TiendaResponse(t.getId(), t.getNombre(), t.getRegla()))
+                .map(TiendaResponse::de)
                 .toList();
     }
 

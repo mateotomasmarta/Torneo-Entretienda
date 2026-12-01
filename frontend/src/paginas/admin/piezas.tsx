@@ -3,13 +3,15 @@
 
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { ApiError } from '../../api/cliente'
+import { useSesion } from '../../api/useSesion'
 import { Icono } from '../../ui/Icono'
 
 export function CabeceraAdmin({ titulo, descripcion }: { titulo: string; descripcion: string }) {
+  const tienda = useSesion()?.tienda
   return (
     <header className="flex flex-col gap-1 mb-space-lg">
       <span className="flex items-center gap-1.5 font-label-sm text-label-sm uppercase tracking-widest text-secondary">
-        <span className="w-1.5 h-1.5 rounded-full bg-secondary" /> Panel admin
+        <span className="w-1.5 h-1.5 rounded-full bg-secondary" /> {tienda ? `Panel de ${tienda.nombre}` : 'Panel admin'}
       </span>
       <h1 className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface">{titulo}</h1>
       <p className="font-body-md text-body-md text-on-surface-variant max-w-2xl">{descripcion}</p>

@@ -4,6 +4,7 @@ import { consulta, pedir } from './cliente'
 import type {
   AltaFecha, CaraACara, JugadorUnido, Fecha, FechaAdmin, FechaDetalle, FiltrosFechas, FiltrosPartidos, Inscriptos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Semana, Tabla, Tienda,
+  EstadisticasTienda, NuevoUsuarioTienda, UsuarioTienda,
 } from './tipos'
 
 type Senal = { signal?: AbortSignal }
@@ -46,4 +47,22 @@ export const api = {
     pedir<JugadorUnido[]>('/api/admin/jugadores/unidos', { admin: true, signal }),
   separarJugador: (id: number) =>
     pedir<JugadorAdmin>(`/api/admin/jugadores/${id}/separar`, { metodo: 'POST', admin: true }),
+  usuarios: ({ signal }: Senal = {}) => pedir<UsuarioTienda[]>('/api/admin/usuarios', { admin: true, signal }),
+  crearUsuario: (nuevo: NuevoUsuarioTienda) =>
+    pedir<UsuarioTienda>('/api/admin/usuarios', { metodo: 'POST', cuerpo: nuevo, admin: true }),
+  cambiarClave: (id: number, password: string) =>
+    pedir<UsuarioTienda>(`/api/admin/usuarios/${id}/clave`, { metodo: 'POST', cuerpo: { password }, admin: true }),
+  borrarUsuario: (id: number) => pedir<void>(`/api/admin/usuarios/${id}`, { metodo: 'DELETE', admin: true }),
+
+  // ------------------------------------------------- panel de una tienda
+  fechasDeMiTienda: ({ signal }: Senal = {}) => pedir<FechaAdmin[]>('/api/tienda/fechas', { admin: true, signal }),
+  altaFechaMiTienda: (link: string, semana: number) =>
+    pedir<FechaAdmin>('/api/tienda/fechas', { metodo: 'POST', cuerpo: { link, semana }, admin: true }),
+  sincronizarFechaMiTienda: (id: number) =>
+    pedir<FechaAdmin>(`/api/tienda/fechas/${id}/sync`, { metodo: 'POST', admin: true }),
+  borrarFechaMiTienda: (id: number) => pedir<void>(`/api/tienda/fechas/${id}`, { metodo: 'DELETE', admin: true }),
+  noJugadaMiTienda: (semana: number) =>
+    pedir<FechaAdmin>(`/api/tienda/semanas/${semana}/no-jugada`, { metodo: 'POST', admin: true }),
+  estadisticasMiTienda: ({ signal }: Senal = {}) =>
+    pedir<EstadisticasTienda>('/api/tienda/estadisticas', { admin: true, signal }),
 }

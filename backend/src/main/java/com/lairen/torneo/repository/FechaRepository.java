@@ -57,6 +57,19 @@ public class FechaRepository extends RepositorioBase<Fecha> {
                 .getResultList();
     }
 
+    /** Fechas de una tienda, de la más reciente a la más vieja, listas para la API (con semana y quién la cargó). */
+    public List<Fecha> listarDeTienda(Long tiendaId) {
+        return em.createQuery("""
+                        from Fecha f
+                        join fetch f.tienda t
+                        join fetch f.semana s
+                        left join fetch f.cargadaPor
+                        where t.id = :tiendaId
+                        order by s.numero desc, f.dia desc nulls first, f.id desc""", Fecha.class)
+                .setParameter("tiendaId", tiendaId)
+                .getResultList();
+    }
+
     public List<Fecha> listarPorSemana(Long semanaId) {
         return em.createQuery("""
                         from Fecha f

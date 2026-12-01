@@ -304,11 +304,12 @@ Documentación oficial: https://topdeck.gg/docs/tournaments-v2
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/api/tiendas` | Las tiendas (para las pestañas) |
+| GET | `/api/tiendas` | Las tiendas, con el día en que juegan y su dirección |
 | GET | `/api/tablas/general` | Tabla general con descartes y desempates (incluye la fecha en curso, marcada como provisoria) |
 | GET | `/api/tablas/tiendas/{tiendaId}` | Tabla de una tienda con su regla |
 | GET | `/api/fechas?tienda=&semana=&estado=` | Listado de fechas, la más reciente primero (`estado=EN_CURSO` para las fechas en vivo) |
 | GET | `/api/fechas/{id}` | Standing de TopDeck con el récord de cada jugador y las rondas con sus mesas (en vivo si está en curso) |
+| GET | `/api/fechas/{id}/inscriptos` | Inscriptos a una fecha próxima según TopDeck (se guarda un minuto) |
 | GET | `/api/jugadores?buscar=` | Buscador por nombre, sin importar mayúsculas ni acentos (máximo 20) |
 | GET | `/api/jugadores/{id}` | Perfil: posición y total general, promedio de oponente, récord y % de victorias, puntos por tienda (brutos y en cada tabla) e historial con las fechas descartadas |
 | GET | `/api/jugadores/{id}/partidos?tienda=&fecha=` | Enfrentamientos filtrados, con rival, mesa y games |
@@ -321,7 +322,7 @@ Documentación oficial: https://topdeck.gg/docs/tournaments-v2
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| POST | `/api/auth/login` | Devuelve el JWT (`{username, password}`) |
+| POST | `/api/auth/login` | Devuelve el JWT, el rol (`ADMIN` o `TIENDA`) y la tienda del usuario (`{username, password}`) |
 | POST | `/api/admin/semanas` | Crea una semana (`{numero}`) |
 | DELETE | `/api/admin/semanas/{numero}` | Borra una semana, solo si está vacía |
 | POST | `/api/admin/semanas/{numero}/no-jugada` | Marca la fecha de una tienda como no jugada (`{tiendaId}`) |
@@ -331,8 +332,26 @@ Documentación oficial: https://topdeck.gg/docs/tournaments-v2
 | POST | `/api/admin/jugadores/merge` | Une dos jugadores (`{origenId, destinoId}`); siempre al principal final |
 | GET | `/api/admin/jugadores/unidos` | Cuentas unidas a otra, con su principal (para poder separarlas) |
 | POST | `/api/admin/jugadores/{id}/separar` | Deshace una unión |
+| GET | `/api/admin/usuarios` | Usuarios de tienda |
+| POST | `/api/admin/usuarios` | Crea un usuario de tienda (`{username, password, tiendaId}`) |
+| POST | `/api/admin/usuarios/{id}/clave` | Cambia su contraseña (`{password}`) |
+| DELETE | `/api/admin/usuarios/{id}` | Borra un usuario de tienda (sus fechas quedan) |
 
 Las semanas se identifican por su **número** (el que ve el admin), no por id.
+
+### Panel de tienda (JWT de un usuario de tienda)
+
+Lo mismo que el admin con las fechas, pero solo las de su tienda. Con la semana cerrada ya no puede borrar su fecha (403): eso lo hace el admin.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/tienda` | Su tienda |
+| GET | `/api/tienda/fechas` | Sus fechas, la más reciente primero |
+| POST | `/api/tienda/fechas` | Alta de fecha de su tienda (`{link, semana}`) |
+| POST | `/api/tienda/fechas/{id}/sync` | Re-sincroniza una de sus fechas |
+| DELETE | `/api/tienda/fechas/{id}` | Borra una de sus fechas, si su semana no cerró |
+| POST | `/api/tienda/semanas/{numero}/no-jugada` | Marca su fecha de esa semana como no jugada |
+| GET | `/api/tienda/estadisticas` | Asistencia por fecha, jugadores nuevos y habituales |
 
 ### Errores
 

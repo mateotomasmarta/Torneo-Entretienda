@@ -1,5 +1,6 @@
 package com.lairen.torneo.security;
 
+import com.lairen.torneo.entity.RolUsuario;
 import com.lairen.torneo.entity.Usuario;
 import java.time.Instant;
 import java.util.List;
@@ -11,22 +12,28 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
-/** Emite el JWT de un admin. Spring Security lo valida solo en cada pedido. */
+/** Emite el JWT de un usuario del panel. Spring Security lo valida solo en cada pedido. */
 @Service
 @RequiredArgsConstructor
 public class TokenService {
 
     static final String EMISOR = "torneo-lairen";
     static final String CLAIM_ROLES = "roles";
-    static final String CLAIM_USUARIO_ID = "uid";
-    static final String ROL_ADMIN = "ADMIN";
+    public static final String CLAIM_USUARIO_ID = "uid";
+    static final String ROL_ADMIN = RolUsuario.ADMIN.name();
+    static final String ROL_TIENDA = RolUsuario.TIENDA.name();
 
     private final JwtEncoder encoder;
     private final SeguridadProperties props;
 
-    public record Token(String valor, Instant expiraEn) {
+    /**
+     * @param tiendaId     solo para los usuarios de tienda
+     * @param tiendaNombre solo para los usuarios de tienda
+     */
+    public record Token(String valor, Instant expiraEn, RolUsuario rol, Long tiendaId, String tiendaNombre) {
     }
 
+    /** El usuario tiene que venir con su tienda ya cargada (UsuarioRepository.buscarPorUsername). */
     public Token emitir(Usuario usuario) {
         Instant ahora = Instant.now();
         Instant vence = ahora.plus(props.jwt().duracion());
@@ -36,10 +43,12 @@ public class TokenService {
                 .issuedAt(ahora)
                 .expiresAt(vence)
                 .claim(CLAIM_USUARIO_ID, usuario.getId())
-                .claim(CLAIM_ROLES, List.of(ROL_ADMIN))
+                .claim(CLAIM_ROLES, List.of(usuario.getRol().name()))
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         String valor = encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
-        return new Token(valor, vence);
+        return usuario.getTienda() == null
+                ? new Token(valor, vence, usuario.getRol(), null, null)
+                : new Token(valor, vence, usuario.getRol(), usuario.getTienda().getId(), usuario.getTienda().getNombre());
     }
 }

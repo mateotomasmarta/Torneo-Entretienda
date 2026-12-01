@@ -30,6 +30,10 @@ export interface Tienda {
   id: number
   nombre: string
   regla: Regla
+  /** Día de la semana en que juega ("Lunes"), o null si no se cargó. */
+  diaJuego: string | null
+  /** Dirección para llegar, o null si no se cargó. */
+  direccion: string | null
 }
 
 export interface FilaTabla {
@@ -210,10 +214,43 @@ export interface CaraACara {
 
 // ----------------------------------------------------------------- admin
 
+/** ADMIN: todo el panel. TIENDA: solo las fechas de su tienda. */
+export type Rol = 'ADMIN' | 'TIENDA'
+
 export interface LoginRespuesta {
   token: string
   tipo: 'Bearer'
   expiraEn: Instante
+  rol: Rol
+  /** La tienda del usuario; null si es admin. */
+  tienda: { id: number; nombre: string } | null
+}
+
+/** Un usuario de tienda, como lo ve el admin. */
+export interface UsuarioTienda {
+  id: number
+  username: string
+  tiendaId: number
+  tienda: string
+}
+
+export interface NuevoUsuarioTienda {
+  username: string
+  password: string
+  tiendaId: number
+}
+
+/** Estadísticas de una tienda (cuenta personas: las cuentas unidas van como su principal). */
+export interface EstadisticasTienda {
+  fechasJugadas: number
+  fechasNoJugadas: number
+  jugadoresDistintos: number
+  asistenciaPromedio: number
+  asistenciaMaxima: number
+  /** De la fecha más vieja a la más nueva. */
+  asistencia: { fechaId: number; semana: number; dia: Dia | null; jugadores: number; nuevos: number }[]
+  /** Los que más fechas jugaron en la tienda (hasta 10). */
+  habituales: { jugador: JugadorRef; fechas: number }[]
 }
 
 export interface Semana {

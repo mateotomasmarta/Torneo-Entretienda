@@ -1,0 +1,124 @@
+// Panel de una tienda → Semanas: en qué semanas ya tiene fecha y cuáles le faltan, y "No se jugó"
+// para las que no va a recuperar. Las semanas las crea el admin (o se crean solas al cargar una fecha).
+
+import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
+import { useFechas, useFechasDeMiTienda, useNoJugadaMiTienda } from '../../api/consultas'
+import { useSesion } from '../../api/useSesion'
+import { useTitulo } from '../../layout/useTitulo'
+import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
+import { EstadoFecha } from '../../ui/EstadoFecha'
+import { diaCorto } from '../../ui/formato'
+import { Icono } from '../../ui/Icono'
+import { claseCampo } from './estilos'
+import { AvisoResultado, BotonPrincipal, CabeceraAdmin, Campo, Confirmar, Tarjeta, type Resultado } from './piezas'
+
+export function TiendaSemanas() {
+  const tienda = useSesion()?.tienda
+  useTitulo(`${tienda?.nombre ?? 'Tienda'} · Semanas`)
+  const [resultado, setResultado] = useState<Resultado>(null)
+  const [noJugada, setNoJugada] = useState<number | null>(null)
+  const marcar = useNoJugadaMiTienda()
+
+  const confirmar = () => {
+    const semana = noJugada!
+    marcar.mutate(semana, {
+      onSuccess: () => {
+        setNoJugada(null)
+        setResultado({ tipo: 'ok', texto: <>La <strong>semana {semana}</strong> quedó como no jugada.</> })
+      },
+      onError: (error) => {
+        setNoJugada(null)
+        setResultado({ tipo: 'error', error })
+      },
+    })
+  }
+
+  return (
+    <div className="flex flex-col gap-space-lg max-w-4xl">
+      <CabeceraAdmin titulo="Semanas"
+        descripcion="Cada semana tu tienda tiene una fecha. Si no la hiciste y no la vas a recuperar, marcala como no jugada: vale 0 para todos en la general. Si la recuperás más adelante, no la marques: cargala desde Fechas con el número de esta semana." />
+      <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
+      <EstadoSemanas marcarNoJugada={setNoJugada} />
+      <FormNoJugada pedir={(s) => { setResultado(null); setNoJugada(s) }} />
+
+      {noJugada !== null && (
+        <Confirmar titulo="¿Marcar como no jugada?" textoConfirmar="Marcar no jugada" ocupado={marcar.isPending}
+          confirmar={confirmar} cancelar={() => setNoJugada(null)}>
+          <p><strong className="text-on-surface">{tienda?.nombre}</strong> no hizo su fecha en la <strong className="text-on-surface">semana {noJugada}</strong>.</p>
+          <p>Esa fecha vale 0 para todos en la tabla general. En la tabla de la tienda no cuenta. Si te equivocaste, se borra desde Fechas.</p>
+          <p className="text-on-surface"><strong>Si la vas a recuperar otra semana, no la marques:</strong> cuando se juegue, cargala desde Fechas con la semana {noJugada}.</p>
+        </Confirmar>
+      )}
+    </div>
+  )
+}
+
+function EstadoSemanas({ marcarNoJugada }: { marcarNoJugada: (semana: number) => void }) {
+  const todas = useFechas()
+  const propias = useFechasDeMiTienda()
+  const semanas = [...new Set((todas.data ?? []).map((f) => f.semana))].sort((a, b) => b - a)
+
+  return (
+    <Tarjeta titulo="Estado de las semanas" icono="date_range" subtitulo="Tu fecha en cada semana">
+      {todas.isPending || propias.isPending ? (
+        <Cargando />
+      ) : todas.isError || propias.isError ? (
+        <MensajeError error={todas.error ?? propias.error} reintentar={() => { void todas.refetch(); void propias.refetch() }} />
+      ) : semanas.length === 0 ? (
+        <Vacio titulo="Todavía no hay semanas">Se crean solas al cargar la primera fecha.</Vacio>
+      ) : (
+        <>
+          <ul aria-label="Semanas" className="flex flex-col divide-y divide-surface-container">
+            {semanas.map((s) => {
+              const f = propias.data!.find((x) => x.semana === s)
+              return (
+                <li key={s} className="flex flex-wrap items-center justify-between gap-space-sm py-3">
+                  <span className="font-title-md text-title-md text-on-surface">Semana {s}</span>
+                  {f ? (
+                    <span className="flex items-center gap-space-sm">
+                      <span className="font-body-sm text-body-sm text-outline">{diaCorto(f.dia)}</span>
+                      {f.estado === 'NO_JUGADA' ? <EstadoFecha estado="NO_JUGADA" /> : (
+                        <Link to={`/fechas/${f.id}`} className="hover:underline"><EstadoFecha estado={f.estado} /></Link>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-2">
+                      <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Pendiente</span>
+                      <button type="button" onClick={() => marcarNoJugada(s)}
+                        className="px-2 py-1 bg-surface-container hover:bg-surface-container-high font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant hover:text-on-surface">
+                        No se jugó
+                      </button>
+                    </span>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+          <p className="flex items-start gap-2 font-body-sm text-body-sm text-on-surface-variant">
+            <Icono nombre="info" className="text-[18px] text-outline" />
+            <span><strong className="text-on-surface">Pendiente</strong> = todavía no tenés fecha esa semana. Si se va a recuperar, no la marques: cargala después con esta semana.</span>
+          </p>
+        </>
+      )}
+    </Tarjeta>
+  )
+}
+
+function FormNoJugada({ pedir }: { pedir: (semana: number) => void }) {
+  const [semana, setSemana] = useState('')
+  const enviar = (e: FormEvent) => {
+    e.preventDefault()
+    pedir(Number(semana))
+  }
+  return (
+    <Tarjeta titulo="Fecha no jugada" icono="event_busy" subtitulo="Para una semana que todavía no aparece arriba">
+      <form onSubmit={enviar} className="flex flex-col sm:flex-row sm:items-end gap-space-md">
+        <Campo etiqueta="Semana" ayuda="Si la semana no existe, se crea. Solo si no se va a recuperar.">
+          <input type="number" min={1} required value={semana} onChange={(e) => setSemana(e.target.value)} className={claseCampo()} />
+        </Campo>
+        <BotonPrincipal type="submit" icono="event_busy" disabled={!semana}>Marcar no jugada</BotonPrincipal>
+      </form>
+    </Tarjeta>
+  )
+}

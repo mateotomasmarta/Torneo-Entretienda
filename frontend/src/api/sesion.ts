@@ -1,13 +1,16 @@
-// Sesión del admin: el JWT del login. Se guarda en sessionStorage (se borra al cerrar la pestaña)
-// y en memoria como respaldo si el navegador bloquea el storage.
+// Sesión del panel: el JWT del login, con el rol (admin o tienda). Se guarda en sessionStorage (se borra
+// al cerrar la pestaña) y en memoria como respaldo si el navegador bloquea el storage.
 
-import type { LoginRespuesta } from './tipos'
+import type { LoginRespuesta, Rol } from './tipos'
 
 const CLAVE = 'torneo.sesion'
 
 export interface Sesion {
   token: string
   expiraEn: string
+  rol: Rol
+  /** Solo para los usuarios de tienda. */
+  tienda: { id: number; nombre: string } | null
 }
 
 let enMemoria: Sesion | null = null
@@ -29,11 +32,12 @@ export function leerSesion(): Sesion | null {
     cerrarSesion()
     return null
   }
-  return sesion
+  // las sesiones de antes de los usuarios de tienda eran todas de admin
+  return sesion && { ...sesion, rol: sesion.rol ?? 'ADMIN', tienda: sesion.tienda ?? null }
 }
 
-export function guardarSesion(login: LoginRespuesta) {
-  enMemoria = { token: login.token, expiraEn: login.expiraEn }
+export function guardarSesion(login: Pick<LoginRespuesta, 'token' | 'expiraEn'> & Partial<LoginRespuesta>) {
+  enMemoria = { token: login.token, expiraEn: login.expiraEn, rol: login.rol ?? 'ADMIN', tienda: login.tienda ?? null }
   try {
     sessionStorage.setItem(CLAVE, JSON.stringify(enMemoria))
   } catch {

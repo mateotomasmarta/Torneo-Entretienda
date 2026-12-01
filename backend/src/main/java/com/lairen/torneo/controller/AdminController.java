@@ -8,10 +8,14 @@ import com.lairen.torneo.dto.JugadorUnidoResponse;
 import com.lairen.torneo.dto.MergeRequest;
 import com.lairen.torneo.dto.NoJugadaRequest;
 import com.lairen.torneo.dto.SemanaRequest;
+import com.lairen.torneo.dto.ClaveRequest;
 import com.lairen.torneo.dto.SemanaResponse;
+import com.lairen.torneo.dto.UsuarioResponse;
+import com.lairen.torneo.dto.UsuarioTiendaRequest;
 import com.lairen.torneo.service.FechaService;
 import com.lairen.torneo.service.JugadorService;
 import com.lairen.torneo.service.SemanaService;
+import com.lairen.torneo.service.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -42,6 +46,7 @@ public class AdminController {
     private final SemanaService semanas;
     private final FechaService fechas;
     private final JugadorService jugadores;
+    private final UsuarioService usuarios;
 
     // ----------------------------------------------------------------- semanas
 
@@ -118,6 +123,35 @@ public class AdminController {
     @PostMapping("/jugadores/{id}/separar")
     public JugadorResponse separar(@PathVariable long id) {
         return jugadores.separar(id);
+    }
+
+    // ---------------------------------------------------------------- usuarios
+
+    @Operation(summary = "Usuarios de tienda", description = "Los admins no aparecen: salen de las variables de entorno.")
+    @GetMapping("/usuarios")
+    public List<UsuarioResponse> usuariosDeTienda() {
+        return usuarios.listar();
+    }
+
+    @Operation(summary = "Crear un usuario de tienda",
+            description = "Solo va a poder manejar las fechas de esa tienda. 400 si el nombre ya existe.")
+    @PostMapping("/usuarios")
+    public ResponseEntity<UsuarioResponse> crearUsuario(@Valid @RequestBody UsuarioTiendaRequest pedido) {
+        UsuarioResponse usuario = usuarios.crear(pedido.username(), pedido.password(), pedido.tiendaId());
+        return ResponseEntity.created(URI.create("/api/admin/usuarios/" + usuario.id())).body(usuario);
+    }
+
+    @Operation(summary = "Cambiar la contraseña de un usuario de tienda")
+    @PostMapping("/usuarios/{id}/clave")
+    public UsuarioResponse cambiarClave(@PathVariable long id, @Valid @RequestBody ClaveRequest pedido) {
+        return usuarios.cambiarClave(id, pedido.password());
+    }
+
+    @Operation(summary = "Borrar un usuario de tienda", description = "Las fechas que cargó quedan.")
+    @DeleteMapping("/usuarios/{id}")
+    public ResponseEntity<Void> borrarUsuario(@PathVariable long id) {
+        usuarios.borrar(id);
+        return ResponseEntity.noContent().build();
     }
 
     // ----------------------------------------------------------------- helpers

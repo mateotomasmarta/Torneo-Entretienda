@@ -1,0 +1,85 @@
+package com.lairen.torneo.service;
+
+import com.lairen.torneo.dto.FechaResponse;
+import com.lairen.torneo.entity.Fecha;
+import com.lairen.torneo.entity.Tienda;
+import com.lairen.torneo.entity.Usuario;
+import com.lairen.torneo.repository.FechaRepository;
+import com.lairen.torneo.repository.TiendaRepository;
+import com.lairen.torneo.repository.UsuarioRepository;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Lo que puede hacer un usuario de tienda: lo mismo que el admin con las fechas, pero solo con las de
+ * su tienda. Además, una vez que la semana cierra (las tres tiendas con su fecha definitiva), ya no
+ * puede borrar su fecha: eso queda para el admin.
+ *
+ * La tienda sale siempre de la base (no del token), así si un admin borra al usuario, deja de poder
+ * hacer cambios en el momento.
+ */
+@Service
+@RequiredArgsConstructor
+public class PanelTiendaService {
+
+    private final UsuarioRepository usuarios;
+    private final FechaRepository fechas;
+    private final TiendaRepository tiendas;
+    private final FechaService fechaService;
+
+    /** La tienda del usuario logueado. */
+    public Tienda tiendaDe(Long usuarioId) {
+        Usuario usuario = usuarioId == null ? null : usuarios.buscarConTienda(usuarioId).orElse(null);
+        if (usuario == null || usuario.getTienda() == null) {
+            throw new SinPermisoException("Tu usuario ya no tiene una tienda asignada. Pedile ayuda al admin.");
+        }
+        return usuario.getTienda();
+    }
+
+    @Transactional(readOnly = true)
+    public List<FechaResponse> fechas(Long usuarioId) {
+        return fechas.listarDeTienda(tiendaDe(usuarioId).getId()).stream().map(FechaResponse::de).toList();
+    }
+
+    /** @return id de la fecha creada */
+    public long alta(Long usuarioId, String link, int semana) {
+        return fechaService.alta(link, tiendaDe(usuarioId).getId(), semana, usuarioId);
+    }
+
+    public void sincronizar(Long usuarioId, long fechaId) {
+        propia(usuarioId, fechaId);
+        fechaService.sincronizar(fechaId);
+    }
+
+    public void borrar(Long usuarioId, long fechaId) {
+        Fecha fecha = propia(usuarioId, fechaId);
+        if (semanaCerrada(fecha)) {
+            throw new SinPermisoException("La semana " + fecha.getSemana().getNumero()
+                    + " ya cerró: para borrar esta fecha hablá con el admin");
+        }
+        fechaService.borrar(fechaId);
+    }
+
+    /** @return id de la fecha no jugada */
+    public long marcarNoJugada(Long usuarioId, int semana) {
+        return fechaService.marcarNoJugada(tiendaDe(usuarioId).getId(), semana, usuarioId);
+    }
+
+    private Fecha propia(Long usuarioId, long fechaId) {
+        long tiendaId = tiendaDe(usuarioId).getId();
+        Fecha fecha = fechas.buscarConDetalle(fechaId)
+                .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
+        if (!fecha.getTienda().getId().equals(tiendaId)) {
+            throw new SinPermisoException("Esa fecha es de " + fecha.getTienda().getNombre() + ", no de tu tienda");
+        }
+        return fecha;
+    }
+
+    /** Igual que en las tablas: una fecha por tienda y todas definitivas. */
+    private boolean semanaCerrada(Fecha fecha) {
+        List<Fecha> deLaSemana = fechas.listarPorSemana(fecha.getSemana().getId());
+        return deLaSemana.size() == tiendas.contar() && deLaSemana.stream().allMatch(Fecha::isDefinitiva);
+    }
+}

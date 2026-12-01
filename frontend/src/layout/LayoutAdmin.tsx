@@ -5,25 +5,52 @@
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { cerrarSesion } from '../api/sesion'
-import { useHaySesion } from '../api/useSesion'
+import type { Rol } from '../api/tipos'
+import { INICIO_PANEL } from './panel'
+import { useSesion } from '../api/useSesion'
 import { Icono } from '../ui/Icono'
 
 const SECCIONES_ADMIN = [
   { ruta: '/admin/fechas', etiqueta: 'Fechas', icono: 'event_available', ayuda: 'Alta, sincronización y borrado' },
   { ruta: '/admin/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Semanas y fechas no jugadas' },
   { ruta: '/admin/jugadores', etiqueta: 'Jugadores', icono: 'group', ayuda: 'Unir y separar cuentas' },
+  { ruta: '/admin/usuarios', etiqueta: 'Usuarios', icono: 'manage_accounts', ayuda: 'Usuarios de las tiendas' },
 ]
 
-/** Solo deja pasar con sesión de admin; si no, manda al login y vuelve después. */
+const SECCIONES_TIENDA = [
+  { ruta: '/admin/tienda/fechas', etiqueta: 'Fechas', icono: 'event_available', ayuda: 'Cargar y sincronizar' },
+  { ruta: '/admin/tienda/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Pendientes y no jugadas' },
+  { ruta: '/admin/tienda/estadisticas', etiqueta: 'Estadísticas', icono: 'monitoring', ayuda: 'Asistencia y jugadores' },
+]
+
+/** Solo deja pasar con sesión (admin o tienda); si no, manda al login y vuelve después. */
 export function RutaProtegida() {
-  const haySesion = useHaySesion()
+  const sesion = useSesion()
   const { pathname } = useLocation()
-  if (!haySesion) return <Navigate to="/admin/login" replace state={{ volverA: pathname }} />
+  if (!sesion) return <Navigate to="/admin/login" replace state={{ volverA: pathname }} />
   return <LayoutAdmin />
+}
+
+/** Las secciones de un rol: con el otro rol, manda a su propio panel. */
+export function SoloRol({ rol }: { rol: Rol }) {
+  const sesion = useSesion()
+  if (sesion && sesion.rol !== rol) return <Navigate to={INICIO_PANEL[sesion.rol]} replace />
+  return <Outlet />
+}
+
+/** /admin a secas: al panel que le toca. */
+export function InicioPanel() {
+  const sesion = useSesion()
+  return <Navigate to={INICIO_PANEL[sesion?.rol ?? 'ADMIN']} replace />
 }
 
 function LayoutAdmin() {
   const qc = useQueryClient()
+  const sesion = useSesion()
+  const deTienda = sesion?.rol === 'TIENDA'
+  const SECCIONES = deTienda ? SECCIONES_TIENDA : SECCIONES_ADMIN
+  const titulo = deTienda ? sesion.tienda?.nombre ?? 'Tienda' : 'Panel Admin'
+  const subtitulo = deTienda ? 'Panel de tienda' : 'Control oficial'
   const salir = () => {
     cerrarSesion()
     qc.clear()
@@ -35,12 +62,12 @@ function LayoutAdmin() {
         <div className="px-6 mb-8 flex items-center gap-space-sm">
           <img src="/lairen.webp" alt="" className="h-10 w-auto" />
           <div className="flex flex-col">
-            <span className="font-headline-sm text-headline-sm text-primary tracking-wide leading-none">Panel Admin</span>
-            <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline mt-1">Control oficial</span>
+            <span className="font-headline-sm text-headline-sm text-primary tracking-wide leading-none">{titulo}</span>
+            <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline mt-1">{subtitulo}</span>
           </div>
         </div>
-        <nav aria-label="Admin" className="flex-1 px-3 space-y-1">
-          {SECCIONES_ADMIN.map((s) => (
+        <nav aria-label={deTienda ? 'Tienda' : 'Admin'} className="flex-1 px-3 space-y-1">
+          {SECCIONES.map((s) => (
             <NavLink
               key={s.ruta}
               to={s.ruta}
@@ -75,8 +102,8 @@ function LayoutAdmin() {
         <header className="fixed top-0 left-0 lg:left-64 right-0 z-40 pt-safe bg-surface-container-lowest/90 backdrop-blur-md">
           <div className="h-16 flex items-center justify-between px-margin lg:px-8">
             <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">
-              <span className="lg:hidden">Panel admin</span>
-              <span className="hidden lg:inline">Torneo Entretienda Lairen • Panel admin</span>
+              <span className="lg:hidden">{deTienda ? titulo : 'Panel admin'}</span>
+              <span className="hidden lg:inline">Torneo Entretienda Lairen • {deTienda ? `Panel de ${titulo}` : 'Panel admin'}</span>
             </span>
             <div className="flex items-center gap-space-md">
               <Link to="/" className="lg:hidden text-on-surface-variant hover:text-on-surface" aria-label="Volver al torneo">
@@ -91,8 +118,8 @@ function LayoutAdmin() {
               </button>
             </div>
           </div>
-          <nav aria-label="Admin" className="lg:hidden flex gap-1 px-margin pb-2 overflow-x-auto">
-            {SECCIONES_ADMIN.map((s) => (
+          <nav aria-label={deTienda ? 'Tienda' : 'Admin'} className="lg:hidden flex gap-1 px-margin pb-2 overflow-x-auto">
+            {SECCIONES.map((s) => (
               <NavLink
                 key={s.ruta}
                 to={s.ruta}

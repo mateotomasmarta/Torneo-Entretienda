@@ -8,6 +8,7 @@ import com.lairen.torneo.service.CredencialesInvalidasException;
 import com.lairen.torneo.service.DatoInvalidoException;
 import com.lairen.torneo.service.DemasiadosIntentosException;
 import com.lairen.torneo.service.NoEncontradoException;
+import com.lairen.torneo.service.SinPermisoException;
 import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -45,6 +46,11 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DatoInvalidoException.class)
     ProblemDetail datoInvalido(DatoInvalidoException e) {
         return problema(HttpStatus.BAD_REQUEST, "Dato inválido", e.getMessage());
+    }
+
+    @ExceptionHandler(SinPermisoException.class)
+    ProblemDetail sinPermiso(SinPermisoException e) {
+        return problema(HttpStatus.FORBIDDEN, "Sin permiso", e.getMessage());
     }
 
     /** RNF-04: si TopDeck no encuentra el torneo, el link se informa como inválido. */

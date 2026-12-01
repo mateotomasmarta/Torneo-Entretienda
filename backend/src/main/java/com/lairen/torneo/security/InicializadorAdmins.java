@@ -1,5 +1,6 @@
 package com.lairen.torneo.security;
 
+import com.lairen.torneo.entity.RolUsuario;
 import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.repository.UsuarioRepository;
 import com.lairen.torneo.security.SeguridadProperties.Admin;
@@ -49,8 +50,17 @@ public class InicializadorAdmins implements ApplicationRunner {
         if (existente.isEmpty()) {
             usuarios.guardar(new Usuario(admin.usuario(), encoder.encode(admin.clave())));
             log.info("Admin {} creado", admin.usuario());
-        } else if (!encoder.matches(admin.clave(), existente.get().getPasswordHash())) {
-            existente.get().setPasswordHash(encoder.encode(admin.clave()));
+            return;
+        }
+        Usuario usuario = existente.get();
+        if (!usuario.esAdmin()) {
+            // las variables mandan: si alguien creó un usuario de tienda con ese nombre, pasa a ser el admin
+            usuario.setRol(RolUsuario.ADMIN);
+            usuario.setTienda(null);
+            log.warn("Admin {}: era un usuario de tienda y pasa a ser admin", admin.usuario());
+        }
+        if (!encoder.matches(admin.clave(), usuario.getPasswordHash())) {
+            usuario.setPasswordHash(encoder.encode(admin.clave()));
             log.info("Admin {}: contraseña actualizada", admin.usuario());
         }
     }

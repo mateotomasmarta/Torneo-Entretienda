@@ -8,6 +8,7 @@ import { Link } from 'react-router'
 import { ApiError } from '../api/cliente'
 import { useFechas, useTablaTienda, useTiendas } from '../api/consultas'
 import type { Fecha, FilaTabla, Tabla, Tienda } from '../api/tipos'
+import { InfoTienda } from '../componentes/InfoTienda'
 import { useIdParam, useTitulo } from '../layout/useTitulo'
 import { REGLAS_COMUNES_TIENDA, REGLAS_TIENDA } from '../torneo/reglas'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
@@ -50,6 +51,7 @@ export function TablaTienda() {
         </div>
 
         <Encabezado tienda={tienda} h={h} tabla={tabla.data} fechas={deLaTienda} />
+        <InfoTienda tienda={tienda} h={h} />
       </section>
 
       <section className="contenedor py-space-xl">

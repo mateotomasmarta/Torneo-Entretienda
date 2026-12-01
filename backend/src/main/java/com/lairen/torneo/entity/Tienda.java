@@ -20,4 +20,11 @@ public class Tienda extends EntidadBase {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, unique = true, length = 20)
     private ReglaEnum regla;
+
+    /** Día de la semana en que juega, por ejemplo "Lunes" (V5). */
+    @Column(name = "dia_juego", length = 15)
+    private String diaJuego;
+
+    @Column(length = 200)
+    private String direccion;
 }

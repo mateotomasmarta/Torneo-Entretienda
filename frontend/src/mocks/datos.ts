@@ -4,9 +4,12 @@
 import type { Balance, Fecha, FechaDetalle, FilaStanding, FilaTabla, JugadorRef, Partido, Ronda, Tabla, Tienda } from '../api/tipos'
 
 export const TIENDAS: Tienda[] = [
-  { id: 1, nombre: 'Magic Dealers', regla: 'DEALERS' },
-  { id: 2, nombre: 'Antigua', regla: 'ANTIGUA' },
-  { id: 3, nombre: 'Card Citadel', regla: 'CITADEL' },
+  { id: 1, nombre: 'Magic Dealers', regla: 'DEALERS', diaJuego: 'Lunes',
+    direccion: 'Zapiola 2041, C1428 CXC, Cdad. Autónoma de Buenos Aires' },
+  { id: 2, nombre: 'Antigua', regla: 'ANTIGUA', diaJuego: 'Martes',
+    direccion: 'Av. Cabildo 3652, C1429AAU Cdad. Autónoma de Buenos Aires' },
+  { id: 3, nombre: 'Card Citadel', regla: 'CITADEL', diaJuego: 'Viernes',
+    direccion: 'Solís 523, C1008 Cdad. Autónoma de Buenos Aires' },
 ]
 
 export const NOMBRES = [
