@@ -25,6 +25,12 @@ public class UsuarioRepository extends RepositorioBase<Usuario> {
                 .setParameter("id", id));
     }
 
+    public List<Usuario> listarAdmins() {
+        return em.createQuery("from Usuario u where u.rol = :rol", Usuario.class)
+                .setParameter("rol", RolUsuario.ADMIN)
+                .getResultList();
+    }
+
     /** Usuarios de tienda, por tienda y nombre. */
     public List<Usuario> listarDeTiendas() {
         return em.createQuery("""

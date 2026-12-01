@@ -19,10 +19,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({TestcontainersConfiguration.class, UsuarioRepository.class})
+@Import({TestcontainersConfiguration.class, UsuarioRepository.class, com.lairen.torneo.repository.TiendaRepository.class})
 class InicializadorAdminsTest {
 
     @Autowired UsuarioRepository usuarios;
+    @Autowired com.lairen.torneo.repository.TiendaRepository tiendas;
     final PasswordEncoder encoder = new BCryptPasswordEncoder();
 
     void arrancarCon(Admin... admins) {
@@ -67,6 +68,33 @@ class InicializadorAdminsTest {
         arrancarCon(new Admin("ana", "clave-de-ana"), new Admin("beto", ""), new Admin(null, "x"));
 
         assertThat(usuarios.contar()).isEqualTo(1);
+    }
+
+    @Test
+    void siSeCambiaElNombreDeUnAdminElViejoSeBorra() {
+        arrancarCon(new Admin("admin", "clave-vieja"));
+        arrancarCon(new Admin("mateo", "clave-de-mateo"), new Admin("zoltank", "clave-de-zoltank"));
+
+        assertThat(usuarios.buscarPorUsername("admin")).isEmpty();
+        assertThat(usuarios.listarAdmins()).extracting(Usuario::getUsername).containsExactlyInAnyOrder("mateo", "zoltank");
+    }
+
+    @Test
+    void sinNingunAdminConfiguradoNoSeBorraNada() {
+        arrancarCon(new Admin("ana", "clave-de-ana"));
+        arrancarCon(new Admin(null, null));
+
+        assertThat(usuarios.buscarPorUsername("ana")).isPresent();
+    }
+
+    @Test
+    void losUsuariosDeTiendaNoSeTocan() {
+        // (la tienda 1 la inserta V1)
+        com.lairen.torneo.entity.Tienda tienda = tiendas.buscarPorId(1L).orElseThrow();
+        usuarios.guardar(Usuario.deTienda("dealers", encoder.encode("clave-de-dealers"), tienda));
+        arrancarCon(new Admin("ana", "clave-de-ana"));
+
+        assertThat(usuarios.buscarPorUsername("dealers")).isPresent();
     }
 
     @Test

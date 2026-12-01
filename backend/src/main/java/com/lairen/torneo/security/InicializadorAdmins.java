@@ -4,7 +4,9 @@ import com.lairen.torneo.entity.RolUsuario;
 import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.repository.UsuarioRepository;
 import com.lairen.torneo.security.SeguridadProperties.Admin;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
@@ -15,7 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Crea los admins al arrancar con las credenciales de las variables de entorno (RNF-05).
- * Las variables mandan: si el admin ya existe y la contraseña cambió, se actualiza.
+ * Las variables mandan: si el admin ya existe y la contraseña cambió, se actualiza, y los admins
+ * que ya no figuran en las variables se borran (las fechas que cargaron quedan).
  * Si a un admin le faltan variables, se saltea con un aviso.
  */
 @Slf4j
@@ -30,7 +33,7 @@ public class InicializadorAdmins implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        int configurados = 0;
+        Set<String> configurados = new HashSet<>();
         for (int i = 0; i < props.admins().size(); i++) {
             Admin admin = props.admins().get(i);
             if (!admin.completo()) {
@@ -38,10 +41,23 @@ public class InicializadorAdmins implements ApplicationRunner {
                 continue;
             }
             sincronizar(admin);
-            configurados++;
+            configurados.add(admin.usuario());
         }
-        if (configurados == 0) {
+        if (configurados.isEmpty()) {
+            // sin ninguno configurado no se borra nada: mejor no dejar el panel sin admins por un error de configuración
             log.warn("No hay ningún admin configurado: nadie va a poder entrar al panel");
+            return;
+        }
+        borrarLosQueYaNoEstan(configurados);
+    }
+
+    /** Si se cambió el nombre de un admin en las variables, el viejo deja de existir (y de poder entrar). */
+    private void borrarLosQueYaNoEstan(Set<String> configurados) {
+        for (Usuario viejo : usuarios.listarAdmins()) {
+            if (!configurados.contains(viejo.getUsername())) {
+                usuarios.borrar(viejo);
+                log.info("Admin {} borrado: ya no está en las variables de entorno", viejo.getUsername());
+            }
         }
     }
 
