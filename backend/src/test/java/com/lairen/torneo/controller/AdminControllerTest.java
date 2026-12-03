@@ -46,7 +46,6 @@ import org.springframework.transaction.support.TransactionTemplate;
         "seguridad.admins[0].clave=clave-del-admin-123",
         "seguridad.admins[1].usuario=",
         "seguridad.admins[1].clave=",
-        "resilience4j.ratelimiter.instances.login.limit-for-period=1000",
         "resilience4j.retry.instances.topdeck.max-attempts=1"
 })
 @AutoConfigureMockMvc

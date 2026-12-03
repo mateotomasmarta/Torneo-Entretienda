@@ -42,6 +42,7 @@ public class UsuarioService {
     public UsuarioResponse cambiarClave(long id, String password) {
         Usuario usuario = deTienda(id);
         usuario.setPasswordHash(encoder.encode(password));
+        usuario.invalidarTokens();   // las sesiones abiertas con la clave vieja se cortan
         return UsuarioResponse.de(usuario);
     }
 

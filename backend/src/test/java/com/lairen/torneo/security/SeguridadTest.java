@@ -9,7 +9,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.lairen.torneo.TestcontainersConfiguration;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Base64;
+import java.util.Map;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,8 +39,7 @@ import org.springframework.web.bind.annotation.RestController;
         "seguridad.admins[0].usuario=admin",
         "seguridad.admins[0].clave=clave-del-admin-123",
         "seguridad.admins[1].usuario=",
-        "seguridad.admins[1].clave=",
-        "resilience4j.ratelimiter.instances.login.limit-for-period=1000"
+        "seguridad.admins[1].clave="
 })
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, SeguridadTest.EndpointDeAdmin.class})
@@ -76,7 +78,7 @@ class SeguridadTest {
     }
 
     @Test
-    void elLoginCorrectoDevuelveUnTokenBearerQueVenceEn12Horas() throws Exception {
+    void elLoginCorrectoDevuelveUnTokenBearer() throws Exception {
         mvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"admin\",\"password\":\"clave-del-admin-123\"}"))
@@ -119,11 +121,47 @@ class SeguridadTest {
     }
 
     @Test
-    void unTokenSinRolAdminDa403() throws Exception {
-        String sinRol = token(encoder, Instant.now().plusSeconds(3600), List.of());
+    void unTokenBienFirmadoPeroSinUsuarioVersionNiJtiDa401() throws Exception {
+        // por ejemplo, uno emitido antes de V8, o armado por alguien que consiguió la clave de firma
+        String viejo = token(encoder, Instant.now().plusSeconds(3600), List.of("ADMIN"));
 
-        mvc.perform(get("/api/admin/prueba").header(HttpHeaders.AUTHORIZATION, "Bearer " + sinRol))
-                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/prueba").header(HttpHeaders.AUTHORIZATION, "Bearer " + viejo))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void unTokenConOtroEmisorOConElRolCambiadoDa401() throws Exception {
+        Map<String, Object> real = claims(login("admin", "clave-del-admin-123"));
+
+        String otroEmisor = firmar(real, "otro-emisor", List.of("ADMIN"));
+        String rolCambiado = firmar(real, TokenService.EMISOR, List.of("TIENDA"));
+        String igual = firmar(real, TokenService.EMISOR, List.of("ADMIN"));
+
+        mvc.perform(get("/api/admin/prueba").header(HttpHeaders.AUTHORIZATION, "Bearer " + otroEmisor))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/prueba").header(HttpHeaders.AUTHORIZATION, "Bearer " + rolCambiado))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/prueba").header(HttpHeaders.AUTHORIZATION, "Bearer " + igual))
+                .andExpect(status().isOk());
+    }
+
+    /** Los claims de un token (sin verificar: solo para armar variantes en los tests). */
+    static Map<String, Object> claims(String token) throws Exception {
+        String payload = new String(Base64.getUrlDecoder().decode(token.split("\\.")[1]), StandardCharsets.UTF_8);
+        return com.jayway.jsonpath.JsonPath.read(payload, "$");
+    }
+
+    String firmar(Map<String, Object> base, String emisor, List<String> roles) {
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer(emisor).subject((String) base.get("sub"))
+                .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(600))
+                .id((String) base.get("jti"))
+                .claim(TokenService.CLAIM_USUARIO_ID, base.get(TokenService.CLAIM_USUARIO_ID))
+                .claim(TokenService.CLAIM_VERSION, base.get(TokenService.CLAIM_VERSION))
+                .claim(TokenService.CLAIM_ROLES, roles)
+                .build();
+        return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
+                .getTokenValue();
     }
 
     @Test
@@ -150,7 +188,16 @@ class SeguridadTest {
     void losGetPublicosNoPidenToken() throws Exception {
         mvc.perform(get("/api/tablas/general")).andExpect(status().isOk());
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
-        mvc.perform(get("/v3/api-docs")).andExpect(status().isOk());
+    }
+
+    @Test
+    void swaggerEstaApagadoPorDefecto() throws Exception {
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void unGetFueraDeLaListaPublicaPideToken() throws Exception {
+        mvc.perform(get("/api/otra-cosa")).andExpect(status().isUnauthorized());
     }
 
     @Test

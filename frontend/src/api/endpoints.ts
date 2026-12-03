@@ -30,6 +30,8 @@ export const api = {
   // --------------------------------------------------------------- admin
   login: (username: string, password: string) =>
     pedir<LoginRespuesta>('/api/auth/login', { metodo: 'POST', cuerpo: { username, password } }),
+  /** Anula el token en el back: aunque alguien lo hubiera copiado, deja de servir. */
+  logout: () => pedir<void>('/api/auth/logout', { metodo: 'POST', admin: true }),
   crearSemana: (numero: number) =>
     pedir<Semana>('/api/admin/semanas', { metodo: 'POST', cuerpo: { numero }, admin: true }),
   borrarSemana: (numero: number) =>

@@ -4,6 +4,7 @@
 
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
+import { api } from '../api/endpoints'
 import { cerrarSesion } from '../api/sesion'
 import type { Rol } from '../api/tipos'
 import { INICIO_PANEL } from './panel'
@@ -52,6 +53,9 @@ function LayoutAdmin() {
   const titulo = deTienda ? sesion.tienda?.nombre ?? 'Tienda' : 'Panel Admin'
   const subtitulo = deTienda ? 'Panel de tienda' : 'Control oficial'
   const salir = () => {
+    // primero se avisa al back (con el token todavía guardado) y se cierra acá sin esperar la respuesta:
+    // si el back no contesta (dormido, sin conexión), la sesión se cierra igual en el navegador
+    api.logout().catch(() => {})
     cerrarSesion()
     qc.clear()
   }

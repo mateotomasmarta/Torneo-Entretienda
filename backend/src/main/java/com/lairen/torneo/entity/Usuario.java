@@ -37,6 +37,14 @@ public class Usuario extends EntidadBase {
     @JoinColumn(name = "tienda_id")
     private Tienda tienda;
 
+    /**
+     * Va en cada token (claim "ver"): si cambia, los tokens emitidos antes dejan de valer (V8).
+     * Se incrementa con {@link #invalidarTokens()}.
+     */
+    @Setter(AccessLevel.NONE)
+    @Column(name = "version_token", nullable = false)
+    private int versionToken;
+
     /** Un admin. */
     public Usuario(String username, String passwordHash) {
         this.username = username;
@@ -53,5 +61,10 @@ public class Usuario extends EntidadBase {
 
     public boolean esAdmin() {
         return rol == RolUsuario.ADMIN;
+    }
+
+    /** Corta todas las sesiones abiertas: los tokens ya emitidos dejan de valer en el próximo pedido. */
+    public void invalidarTokens() {
+        versionToken++;
     }
 }

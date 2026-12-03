@@ -33,6 +33,14 @@ final class RespuestasSeguridad {
                 "No tenés permiso para hacer esto.");
     }
 
+    /** 429: la IP se pasó del límite de pedidos (FiltroLimiteApi). */
+    static void demasiadosPedidos(HttpServletRequest request, HttpServletResponse response, long segundos)
+            throws IOException {
+        response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(segundos));
+        escribir(request, response, HttpStatus.TOO_MANY_REQUESTS, "Demasiados pedidos",
+                "Hiciste demasiados pedidos seguidos. Esperá un momento y probá de nuevo.");
+    }
+
     private static void escribir(HttpServletRequest request, HttpServletResponse response, HttpStatus status,
                                  String titulo, String detalle) throws IOException {
         response.setStatus(status.value());

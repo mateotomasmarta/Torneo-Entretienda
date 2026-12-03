@@ -4,6 +4,7 @@ import com.lairen.torneo.entity.RolUsuario;
 import com.lairen.torneo.entity.Usuario;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -12,7 +13,10 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
-/** Emite el JWT de un usuario del panel. Spring Security lo valida solo en cada pedido. */
+/**
+ * Emite el JWT de un usuario del panel. Spring Security valida firma, emisor y vencimiento en cada pedido,
+ * y ValidadorTokenVigente que el usuario siga existiendo, con el mismo rol y sin haber cerrado esa sesión.
+ */
 @Service
 @RequiredArgsConstructor
 public class TokenService {
@@ -20,6 +24,8 @@ public class TokenService {
     static final String EMISOR = "torneo-lairen";
     static final String CLAIM_ROLES = "roles";
     public static final String CLAIM_USUARIO_ID = "uid";
+    /** Versión de los tokens del usuario (Usuario.versionToken): si no coincide, el token ya no vale. */
+    static final String CLAIM_VERSION = "ver";
     static final String ROL_ADMIN = RolUsuario.ADMIN.name();
     static final String ROL_TIENDA = RolUsuario.TIENDA.name();
 
@@ -42,8 +48,10 @@ public class TokenService {
                 .subject(usuario.getUsername())
                 .issuedAt(ahora)
                 .expiresAt(vence)
+                .id(UUID.randomUUID().toString())   // jti: para poder cerrar esta sesión sola (logout)
                 .claim(CLAIM_USUARIO_ID, usuario.getId())
                 .claim(CLAIM_ROLES, List.of(usuario.getRol().name()))
+                .claim(CLAIM_VERSION, usuario.getVersionToken())
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         String valor = encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

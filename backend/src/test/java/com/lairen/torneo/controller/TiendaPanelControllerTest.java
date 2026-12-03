@@ -42,7 +42,6 @@ import org.springframework.test.web.servlet.ResultActions;
         "seguridad.admins[0].clave=clave-del-admin-123",
         "seguridad.admins[1].usuario=",
         "seguridad.admins[1].clave=",
-        "resilience4j.ratelimiter.instances.login.limit-for-period=1000",
         "resilience4j.retry.instances.topdeck.max-attempts=1"
 })
 @AutoConfigureMockMvc
@@ -157,8 +156,56 @@ class TiendaPanelControllerTest {
 
         pedir(admin, delete("/api/admin/usuarios/" + id)).andExpect(status().isNoContent());
         pedir(admin, get("/api/admin/usuarios")).andExpect(jsonPath("$", hasSize(1)));
-        // con un token viejo ya no puede hacer nada
-        pedir(deDealers, get("/api/tienda/fechas")).andExpect(status().isForbidden());
+        // con un token viejo ya no puede hacer nada: el token ya no vale (401) y el front vuelve al login
+        pedir(deDealers, get("/api/tienda/fechas")).andExpect(status().isUnauthorized());
+    }
+
+    // ------------------------------------------------------ sesiones (tokens)
+
+    @Test
+    void cambiarLaClaveCortaLasSesionesAbiertas() throws Exception {
+        long id = idDe("dealers");
+        pedir(deDealers, get("/api/tienda")).andExpect(status().isOk());
+
+        pedir(admin, post("/api/admin/usuarios/" + id + "/clave").content("{\"password\":\"clave-nueva-456\"}"))
+                .andExpect(status().isOk());
+
+        pedir(deDealers, get("/api/tienda")).andExpect(status().isUnauthorized());
+        pedir(login("dealers", "clave-nueva-456"), get("/api/tienda")).andExpect(status().isOk());
+    }
+
+    @Test
+    void borrarElUsuarioCortaSusSesiones() throws Exception {
+        pedir(admin, delete("/api/admin/usuarios/" + idDe("dealers"))).andExpect(status().isNoContent());
+
+        pedir(deDealers, get("/api/tienda")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void salirCortaSoloEsaSesion() throws Exception {
+        String otraSesion = login("dealers", "clave-de-dealers");
+
+        pedir(deDealers, post("/api/auth/logout")).andExpect(status().isNoContent());
+
+        pedir(deDealers, get("/api/tienda")).andExpect(status().isUnauthorized());
+        pedir(deDealers, post("/api/auth/logout")).andExpect(status().isUnauthorized());
+        pedir(otraSesion, get("/api/tienda")).andExpect(status().isOk());
+        mvc.perform(post("/api/auth/logout")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aLaTiendaNoSeLeMuestraElNombreDelAdmin() throws Exception {
+        altaAdmin("d-admin", dealers, 1, false);
+
+        pedir(deDealers, get("/api/tienda/fechas")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].cargadaPor").value("Admin"));
+        pedir(admin, get("/api/admin/usuarios")).andExpect(status().isOk()); // el admin sí sigue viendo todo
+    }
+
+    long idDe(String username) throws Exception {
+        String lista = pedir(admin, get("/api/admin/usuarios")).andReturn().getResponse().getContentAsString();
+        List<Number> ids = JsonPath.read(lista, "$[?(@.username == '" + username + "')].id");
+        return ids.getFirst().longValue();
     }
 
     @Test

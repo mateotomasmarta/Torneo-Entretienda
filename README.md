@@ -58,7 +58,7 @@ cd backend
 ```
 
 - Health: http://localhost:8080/actuator/health
-- Swagger: http://localhost:8080/swagger-ui.html (para los endpoints de admin: hacer login en `POST /api/auth/login`, copiar el `token` y pegarlo en **Authorize**)
+- Swagger: http://localhost:8080/swagger-ui.html, solo con `SWAGGER_HABILITADO=true` en `backend/.env` (está apagado por defecto para que no quede público en producción). Para los endpoints de admin: hacer login en `POST /api/auth/login`, copiar el `token` y pegarlo en **Authorize**.
 
 ### Correr el frontend en local
 
@@ -322,7 +322,8 @@ Documentación oficial: https://topdeck.gg/docs/tournaments-v2
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| POST | `/api/auth/login` | Devuelve el JWT, el rol (`ADMIN` o `TIENDA`) y la tienda del usuario (`{username, password}`) |
+| POST | `/api/auth/login` | Devuelve el JWT, el rol (`ADMIN` o `TIENDA`) y la tienda del usuario (`{username, password}`). 429 si hubo demasiados intentos desde esa IP o contra ese usuario |
+| POST | `/api/auth/logout` | Anula el token con el que se llama (botón "Salir"); las otras sesiones del mismo usuario siguen abiertas |
 | POST | `/api/admin/semanas` | Crea una semana (`{numero}`) |
 | DELETE | `/api/admin/semanas/{numero}` | Borra una semana, solo si está vacía |
 | POST | `/api/admin/semanas/{numero}/no-jugada` | Marca la fecha de una tienda como no jugada (`{tiendaId}`) |
@@ -339,6 +340,10 @@ Documentación oficial: https://topdeck.gg/docs/tournaments-v2
 | DELETE | `/api/admin/usuarios/{id}` | Borra un usuario de tienda (sus fechas quedan) |
 
 Las semanas se identifican por su **número** (el que ve el admin), no por id.
+
+**Sesiones.** El token dura 8 horas (`JWT_DURACION`) y en cada pedido se verifica contra la base: deja de valer si se hace "Salir", si se le cambia la contraseña al usuario (o al admin en sus variables), si se lo borra, o si un admin sale de las variables de entorno. En esos casos el pedido da 401 y el front vuelve al login.
+
+**Límites.** Login: 10 intentos por minuto por IP, 10 fallos cada 15 minutos por usuario (desde cualquier IP) y 100 por minuto en total. Resto de la API: 300 pedidos por minuto por IP. Pasado el límite, 429 con `Retry-After`. Se configuran en `seguridad.limites` de `application.yml`.
 
 ### Panel de tienda (JWT de un usuario de tienda)
 
@@ -380,7 +385,7 @@ Todos los errores usan el formato estándar **ProblemDetail** (RFC 9457, `applic
 |---|---|---|
 | Flyway | Versionar el esquema de la base | Scripts en `src/main/resources/db/migration` (`V1__init.sql`, `V2__...sql`). Nunca se edita una migración ya aplicada: cada cambio es un script nuevo. Hibernate queda en `spring.jpa.hibernate.ddl-auto=validate`. |
 | Resilience4j | Llamadas a TopDeck que no se caen ni pasan los límites | `@Retry` con backoff exponencial ante 429 y errores de red. `@RateLimiter` configurado por debajo de 50 requests por minuto. Un 404 no se reintenta. Configuración en `application.yml`. |
-| springdoc-openapi | Documentación automática de la API | Swagger UI en `/swagger-ui.html`. Endpoints de admin marcados con el esquema de seguridad JWT. Se puede dejar visible en producción porque no expone secretos. |
+| springdoc-openapi | Documentación automática de la API | Swagger UI en `/swagger-ui.html`. Endpoints de admin marcados con el esquema de seguridad JWT. Apagado por defecto (`SWAGGER_HABILITADO`): en producción mostraría el mapa de los endpoints de admin. |
 
 ---
 
@@ -444,9 +449,12 @@ En el `<head>` del HTML exportado, Stitch suele incluir la configuración de Tai
 | `SPRING_DATASOURCE_PASSWORD` | Contraseña de la base |
 | `TOPDECK_API_KEY` | API key de TopDeck |
 | `JWT_SECRET` | Clave para firmar los tokens (HS256). Obligatoria, mínimo 32 caracteres: sin ella la app no arranca |
-| `ADMIN1_USER` / `ADMIN1_PASS` | Primer admin. Se crea al arrancar; si cambia la contraseña, se actualiza en el próximo arranque |
+| `ADMIN1_USER` / `ADMIN1_PASS` | Primer admin. Se crea al arrancar; si cambia la contraseña, se actualiza en el próximo arranque (y se cortan sus sesiones abiertas). Conviene una contraseña de 12 caracteres o más: si es más corta, el arranque lo avisa en el log |
 | `ADMIN2_USER` / `ADMIN2_PASS` | Segundo admin (opcional: si faltan las variables, se saltea) |
 | `FRONT_URL` | Dominio(s) del front permitidos por CORS, separados por coma (por ejemplo `https://torneo-lairen.vercel.app`). Por defecto `http://localhost:5173` (Vite en desarrollo) |
+| `JWT_DURACION` | Cuánto dura un token (opcional, por defecto `8h`) |
+| `SWAGGER_HABILITADO` | `true` para tener Swagger (opcional, por defecto apagado; dejarlo apagado en producción) |
+| `SPRING_FLYWAY_USER` / `SPRING_FLYWAY_PASSWORD` | Opcionales: usuario con permisos de crear tablas, solo para las migraciones (ver "Usuario de la base" en Deploy). Si faltan, Flyway usa el de la app |
 | `PORT` | Lo asigna Render (`server.port=${PORT:8080}`) |
 | `JAVA_TOOL_OPTIONS` | Por ejemplo `-Xmx300m`, para entrar en la RAM del free tier |
 
@@ -472,7 +480,25 @@ En el `<head>` del HTML exportado, Stitch suele incluir la configuración de Tai
       -e SPRING_DATASOURCE_USERNAME=torneo -e SPRING_DATASOURCE_PASSWORD=torneo -e JWT_SECRET=<32+ caracteres> torneo-backend
     ```
 - **CI:** [GitHub Actions](.github/workflows/backend.yml) corre `./mvnw verify` (con Testcontainers) y construye la imagen en cada push y PR que toque `backend/`. No publica la imagen: Render la construye desde el repo.
-- **Front:** importar el repo en Vercel (raíz `frontend/`) y cargar `VITE_API_URL`.
+- **Front:** importar el repo en Vercel (raíz `frontend/`) y cargar `VITE_API_URL`. [`frontend/vercel.json`](frontend/vercel.json) agrega los headers de seguridad (CSP, `X-Frame-Options`, etc.). **Si cambia la URL del back, hay que actualizarla también en el `connect-src` de la CSP**: si no, el navegador bloquea los pedidos a la API.
+- **Usuario de la base:** la cadena del Session Pooler trae el rol `postgres`, dueño de todo. Es más seguro que la app use un rol que solo pueda leer y escribir datos, y que las migraciones usen otro. En el SQL Editor de Supabase (una vez):
+  ```sql
+  CREATE ROLE torneo_app LOGIN PASSWORD '<clave larga y aleatoria>';
+  GRANT USAGE ON SCHEMA public TO torneo_app;
+  GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO torneo_app;
+  GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO torneo_app;
+  -- para las tablas que creen las migraciones futuras (las corre postgres)
+  ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+      GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO torneo_app;
+  ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+      GRANT USAGE, SELECT ON SEQUENCES TO torneo_app;
+  -- si las tablas tienen RLS activado (Supabase lo activa solo en proyectos nuevos), sin una política
+  -- torneo_app no vería ninguna fila. Revisar con:
+  --   SELECT relname, relrowsecurity FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'r';
+  -- y, para cada tabla con relrowsecurity = true:
+  --   CREATE POLICY app_todo ON <tabla> TO torneo_app USING (true) WITH CHECK (true);
+  ```
+  Después, en Render: `SPRING_DATASOURCE_USERNAME=torneo_app.<ref del proyecto>` y su contraseña (el pooler pide el usuario con el ref del proyecto, igual que el de `postgres`), y `SPRING_FLYWAY_USER` / `SPRING_FLYWAY_PASSWORD` con el usuario `postgres.<ref>` de antes, para que las migraciones puedan crear tablas.
 - **Keep-alive:** cron-job.org pegándole a `https://<back>.onrender.com/actuator/health` cada 10 minutos, activo solo los días de fecha.
 
 > El free tier de Render apaga el servicio tras 15 minutos sin tráfico y tiene 750 horas por mes por workspace. Como los datos quedan en la base, si el back se duerme solo tarda un poco la primera carga.

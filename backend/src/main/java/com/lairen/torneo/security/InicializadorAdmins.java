@@ -26,6 +26,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class InicializadorAdmins implements ApplicationRunner {
 
+    /** Largo mínimo recomendado para las contraseñas de admin (las de tienda exigen 8). */
+    static final int CLAVE_RECOMENDADA = 12;
+
     private final SeguridadProperties props;
     private final UsuarioRepository usuarios;
     private final PasswordEncoder encoder;
@@ -39,6 +42,11 @@ public class InicializadorAdmins implements ApplicationRunner {
             if (!admin.completo()) {
                 log.warn("Admin {}: faltan ADMIN{}_USER o ADMIN{}_PASS, se saltea", i + 1, i + 1, i + 1);
                 continue;
+            }
+            if (admin.clave().length() < CLAVE_RECOMENDADA) {
+                // no se bloquea (dejaría el panel sin ese admin), pero queda a la vista en el log del deploy
+                log.warn("Admin {}: ADMIN{}_PASS tiene menos de {} caracteres; conviene una más larga",
+                        admin.usuario(), i + 1, CLAVE_RECOMENDADA);
             }
             sincronizar(admin);
             configurados.add(admin.usuario());
@@ -73,10 +81,12 @@ public class InicializadorAdmins implements ApplicationRunner {
             // las variables mandan: si alguien creó un usuario de tienda con ese nombre, pasa a ser el admin
             usuario.setRol(RolUsuario.ADMIN);
             usuario.setTienda(null);
+            usuario.invalidarTokens();   // sus tokens de tienda dejan de valer
             log.warn("Admin {}: era un usuario de tienda y pasa a ser admin", admin.usuario());
         }
         if (!encoder.matches(admin.clave(), usuario.getPasswordHash())) {
             usuario.setPasswordHash(encoder.encode(admin.clave()));
+            usuario.invalidarTokens();   // las sesiones abiertas con la clave vieja se cortan
             log.info("Admin {}: contraseña actualizada", admin.usuario());
         }
     }

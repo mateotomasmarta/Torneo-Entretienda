@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
@@ -68,7 +69,7 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DemasiadosIntentosException.class)
     ResponseEntity<ProblemDetail> demasiadosIntentos(DemasiadosIntentosException e) {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                .header(HttpHeaders.RETRY_AFTER, "60")
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.getSegundos()))
                 .body(problema(HttpStatus.TOO_MANY_REQUESTS, "Demasiados intentos", e.getMessage()));
     }
 
@@ -102,6 +103,14 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
     ProblemDetail inesperado(Exception e) {
         log.error("Error inesperado", e);
         return problema(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno", "Ocurrió un error inesperado.");
+    }
+
+    /** Una ruta que no existe: sin nombrar recursos internos ("No static resource ..."). */
+    @Override
+    protected ResponseEntity<Object> handleNoResourceFoundException(NoResourceFoundException e, HttpHeaders headers,
+                                                                    HttpStatusCode status, WebRequest request) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(problema(HttpStatus.NOT_FOUND, "No encontrado", "No existe ese recurso."));
     }
 
     /** Validación de @Valid: agrega "errores" con el mensaje de cada campo. */

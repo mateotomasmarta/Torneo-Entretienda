@@ -4,51 +4,97 @@ import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.repository.UsuarioRepository;
 import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.security.TokenService.Token;
-import io.github.resilience4j.ratelimiter.RequestNotPermitted;
-import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
+import com.lairen.torneo.repository.TokenRevocadoRepository;
+import com.lairen.torneo.security.LimitadorPorClave;
+import com.lairen.torneo.security.LimitesProperties;
+import java.time.Instant;
 import java.util.Optional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-/** Login de los admins. */
+/**
+ * Login y logout del panel (admins y usuarios de tienda).
+ *
+ * Contra la fuerza bruta hay tres límites (seguridad.limites en application.yml):
+ * - por IP: cuántos intentos puede hacer una misma IP;
+ * - por usuario: cuántos logins fallidos se aceptan contra un mismo usuario, desde cualquier IP
+ *   (no depende de la IP, así que no se esquiva falsificando X-Forwarded-For);
+ * - global: un fusible alto, por si llegan intentos desde muchas IPs a muchos usuarios.
+ * Un atacante que los agota solo bloquea su IP o el usuario que ataca, no el login de todos.
+ */
 @Service
 public class AuthService {
 
     private final UsuarioRepository usuarios;
+    private final TokenRevocadoRepository revocados;
     private final PasswordEncoder encoder;
     private final TokenService tokens;
+    private final LimitesProperties limites;
+
+    private final LimitadorPorClave porIp;
+    private final LimitadorPorClave fallosPorUsuario;
+    private final LimitadorPorClave global;
 
     /** Hash BCrypt real de una clave cualquiera, para comparar aunque el usuario no exista. */
     private final String hashDeRelleno;
 
-    public AuthService(UsuarioRepository usuarios, PasswordEncoder encoder, TokenService tokens) {
+    public AuthService(UsuarioRepository usuarios, TokenRevocadoRepository revocados, PasswordEncoder encoder,
+                       TokenService tokens, LimitesProperties limites) {
         this.usuarios = usuarios;
+        this.revocados = revocados;
         this.encoder = encoder;
         this.tokens = tokens;
+        this.limites = limites;
+        this.porIp = limites.loginPorIp().limitador();
+        this.fallosPorUsuario = limites.fallosPorUsuario().limitador();
+        this.global = limites.loginGlobal().limitador();
         this.hashDeRelleno = encoder.encode("relleno-para-usuarios-inexistentes");
     }
 
     /**
-     * Devuelve un JWT si usuario y contraseña son correctos. Pasa por un rate limiter global
-     * (instancia "login") contra la fuerza bruta: si se supera, lanza RequestNotPermitted.
+     * Devuelve un JWT si usuario y contraseña son correctos.
      *
+     * @param ip de dónde viene el pedido (IpCliente), para el límite por IP
      * @throws CredencialesInvalidasException mismo error si el usuario no existe o la clave está mal
+     * @throws DemasiadosIntentosException    si se pasó alguno de los límites
      */
-    @RateLimiter(name = "login", fallbackMethod = "demasiadosIntentos")
-    public Token login(String username, String password) {
+    public Token login(String username, String password, String ip) {
+        if (!global.consumir("login")) {
+            throw new DemasiadosIntentosException("Hay demasiados intentos de login en este momento. "
+                    + "Probá de nuevo en un minuto.", limites.loginGlobal().ventana());
+        }
+        if (!porIp.consumir(ip)) {
+            throw new DemasiadosIntentosException("Demasiados intentos de login. Probá de nuevo en un minuto.",
+                    limites.loginPorIp().ventana());
+        }
+        // se mira antes de comparar la clave: con el usuario bloqueado ni la correcta entra hasta que pase la espera
+        if (fallosPorUsuario.agotado(username)) {
+            throw new DemasiadosIntentosException("Demasiados intentos fallidos con ese usuario. "
+                    + "Probá de nuevo en unos minutos.", limites.fallosPorUsuario().ventana());
+        }
+
         Optional<Usuario> usuario = usuarios.buscarPorUsername(username);
         // se compara siempre, exista o no el usuario, para no revelar cuáles existen por el tiempo de respuesta
         String hash = usuario.map(Usuario::getPasswordHash).orElse(hashDeRelleno);
         boolean coincide = encoder.matches(password, hash);
         if (usuario.isEmpty() || !coincide) {
+            fallosPorUsuario.registrar(username);
             throw new CredencialesInvalidasException();
         }
+        fallosPorUsuario.olvidar(username);
         return tokens.emitir(usuario.get());
     }
 
-    /** Lo llama el rate limiter cuando no hay cupo (solo para RequestNotPermitted). */
-    @SuppressWarnings("unused")
-    private Token demasiadosIntentos(String username, String password, RequestNotPermitted e) {
-        throw new DemasiadosIntentosException();
+    /**
+     * Cierra esta sesión: el token queda anulado hasta que vence. Las otras sesiones del mismo usuario
+     * (otro celular, otra compu) siguen abiertas. De paso borra los anulados que ya vencieron.
+     */
+    @Transactional
+    public void logout(String jti, Instant expiraEn) {
+        revocados.borrarVencidos(Instant.now());
+        if (jti != null && expiraEn != null) {
+            revocados.revocar(jti, expiraEn);
+        }
     }
 }

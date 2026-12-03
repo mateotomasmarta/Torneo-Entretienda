@@ -11,20 +11,25 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.filter.CorsFilter;
 
 /**
  * Reglas de acceso (RNF-05):
- * - /api/admin/** solo con un JWT válido de admin (header Authorization: Bearer ...);
- * - POST /api/auth/login es público;
- * - el resto de los GET de /api son públicos, igual que health y Swagger;
+ * - /api/admin/** solo con un JWT válido de admin, y /api/tienda/** con uno de tienda
+ *   (header Authorization: Bearer ...);
+ * - POST /api/auth/login es público; POST /api/auth/logout, con cualquier token válido;
+ * - los GET públicos se listan uno por uno (tiendas, tablas, jugadores, fechas): un GET nuevo queda
+ *   cerrado hasta que se lo agregue acá;
+ * - health y Swagger son públicos (Swagger solo existe si SWAGGER_HABILITADO=true);
  * - cualquier otra cosa se rechaza.
+ * Además, cada IP tiene un límite de pedidos a /api/** (FiltroLimiteApi).
  * Sin sesión ni cookies, así que no hace falta protección CSRF.
  */
 @Configuration
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain filtros(HttpSecurity http) throws Exception {
+    SecurityFilterChain filtros(HttpSecurity http, LimitesProperties limites) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
@@ -33,13 +38,16 @@ public class SecurityConfig {
                 .formLogin(f -> f.disable())
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
                         .requestMatchers("/api/admin/**").hasRole(TokenService.ROL_ADMIN)
                         .requestMatchers("/api/tienda/**").hasRole(TokenService.ROL_TIENDA)
-                        .requestMatchers(HttpMethod.GET, "/api/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/tiendas", "/api/tablas/**", "/api/jugadores",
+                                "/api/jugadores/**", "/api/fechas", "/api/fechas/**").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().denyAll())
+                .addFilterAfter(new FiltroLimiteApi(limites.apiPorIp()), CorsFilter.class)
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint(RespuestasSeguridad.noAutenticado())
                         .accessDeniedHandler(RespuestasSeguridad.sinPermiso()))

@@ -47,6 +47,8 @@ public class InscripcionService {
     private final Clock reloj;
 
     private final Map<String, Guardada> guardadas = new ConcurrentHashMap<>();
+    /** Un candado por torneo: si llegan muchos pedidos juntos con la copia vencida, solo uno va a TopDeck. */
+    private final Map<String, Object> candados = new ConcurrentHashMap<>();
 
     private record Guardada(Instant cuando, List<TopDeckStanding> lista) {
     }
@@ -92,14 +94,25 @@ public class InscripcionService {
     }
 
     private Guardada deTopDeck(String tid) {
-        Instant ahora = reloj.instant();
-        Guardada guardada = guardadas.get(tid);
-        if (guardada != null && guardada.cuando().plus(VIGENCIA).isAfter(ahora)) {
+        Guardada guardada = vigente(tid);
+        if (guardada != null) {
             return guardada;
         }
-        Guardada nueva = new Guardada(ahora, topdeck.obtenerTorneo(tid).standings());
-        guardadas.put(tid, nueva);
-        return nueva;
+        synchronized (candados.computeIfAbsent(tid, k -> new Object())) {
+            // otro pedido pudo haberla traído mientras este esperaba el candado
+            guardada = vigente(tid);
+            if (guardada != null) {
+                return guardada;
+            }
+            Guardada nueva = new Guardada(reloj.instant(), topdeck.obtenerTorneo(tid).standings());
+            guardadas.put(tid, nueva);
+            return nueva;
+        }
+    }
+
+    private Guardada vigente(String tid) {
+        Guardada guardada = guardadas.get(tid);
+        return guardada != null && guardada.cuando().plus(VIGENCIA).isAfter(reloj.instant()) ? guardada : null;
     }
 
     /** ID de TopDeck → jugador del torneo, siempre su principal si la cuenta fue unida a otra. */

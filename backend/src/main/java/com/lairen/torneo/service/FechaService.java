@@ -69,6 +69,14 @@ public class FechaService {
                 .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
     }
 
+    /** Igual que {@link #resumen}, para el panel de una tienda (sin nombres de admin). */
+    @Transactional(readOnly = true)
+    public FechaResponse resumenParaTienda(long fechaId) {
+        return fechas.buscarConDetalle(fechaId)
+                .map(FechaResponse::paraTienda)
+                .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
+    }
+
     /** La tienda no hizo su fecha esa semana (RF-09). Devuelve el id de la fecha. */
     public long marcarNoJugada(long tiendaId, int numeroSemana, Long usuarioId) {
         return persistencia.marcarNoJugada(tiendaId, numeroSemana, usuarioId);

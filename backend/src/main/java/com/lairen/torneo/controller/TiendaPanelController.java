@@ -68,7 +68,7 @@ public class TiendaPanelController {
     @PostMapping("/fechas/{id}/sync")
     public FechaResponse sincronizar(@PathVariable long id, @AuthenticationPrincipal Jwt usuario) {
         panel.sincronizar(usuarioId(usuario), id);
-        return fechas.resumen(id);
+        return fechas.resumenParaTienda(id);
     }
 
     @Operation(summary = "Cargar los premios de una fecha de la tienda",
@@ -102,7 +102,7 @@ public class TiendaPanelController {
     }
 
     private ResponseEntity<FechaResponse> creada(long id) {
-        return ResponseEntity.created(URI.create("/api/fechas/" + id)).body(fechas.resumen(id));
+        return ResponseEntity.created(URI.create("/api/fechas/" + id)).body(fechas.resumenParaTienda(id));
     }
 
     private static Long usuarioId(Jwt usuario) {

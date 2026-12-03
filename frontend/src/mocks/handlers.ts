@@ -237,6 +237,7 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
         rol: deTienda ? 'TIENDA' : 'ADMIN', tienda: deTienda ? TIENDA_DEL_MOCK : null,
       })
     }),
+    http.post(url('/api/auth/logout'), () => new HttpResponse(null, { status: 204 })),
     http.post(url('/api/admin/fechas'), async ({ request }) => {
       await esperar()
       const falta = sinToken(request)

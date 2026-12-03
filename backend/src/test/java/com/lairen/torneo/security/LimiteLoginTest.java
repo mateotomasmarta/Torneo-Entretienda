@@ -1,6 +1,8 @@
 package com.lairen.torneo.security;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.lairen.torneo.TestcontainersConfiguration;
@@ -10,30 +12,81 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
-/** Contra la fuerza bruta: pasado el límite de intentos por minuto, el login responde 429. */
+/**
+ * Contra la fuerza bruta: límite por IP, por usuario y global. Cada test usa IPs y usuarios propios
+ * (por X-Forwarded-For), así no se pisan los contadores entre tests.
+ */
 @SpringBootTest(properties = {
         "torneo.sync.habilitada=false",
-        "resilience4j.ratelimiter.instances.login.limit-for-period=3",
-        "resilience4j.ratelimiter.instances.login.limit-refresh-period=1h"
+        "seguridad.admins[0].usuario=admin",
+        "seguridad.admins[0].clave=clave-del-admin-123",
+        "seguridad.admins[1].usuario=",
+        "seguridad.admins[1].clave=",
+        "seguridad.limites.login-por-ip.cantidad=3",
+        "seguridad.limites.login-por-ip.ventana=1h",
+        "seguridad.limites.fallos-por-usuario.cantidad=3",
+        "seguridad.limites.fallos-por-usuario.ventana=1h",
+        "seguridad.limites.login-global.cantidad=1000",
+        "seguridad.limites.api-por-ip.cantidad=5",
+        "seguridad.limites.api-por-ip.ventana=1h"
 })
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
+@DirtiesContext
 class LimiteLoginTest {
 
     @Autowired MockMvc mvc;
 
-    @Test
-    void pasadoElLimiteDeIntentosElLoginDa429() throws Exception {
-        for (int i = 0; i < 3; i++) {
-            intento().andExpect(status().isUnauthorized());
-        }
-        intento().andExpect(status().isTooManyRequests());
+    ResultActions intento(String ip, String usuario, String clave) throws Exception {
+        return mvc.perform(post("/api/auth/login").header("X-Forwarded-For", ip)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"" + usuario + "\",\"password\":\"" + clave + "\"}"));
     }
 
-    org.springframework.test.web.servlet.ResultActions intento() throws Exception {
-        return mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"username\":\"atacante\",\"password\":\"adivinando\"}"));
+    @Test
+    void pasadoElLimiteDeUnaIpEsaIpRecibe429PeroLasDemasNo() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            intento("10.0.0.1", "usuario-" + i, "adivinando").andExpect(status().isUnauthorized());
+        }
+        intento("10.0.0.1", "otro", "adivinando").andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "3600"));
+
+        // el admin, desde su IP, sigue pudiendo entrar: el atacante no bloquea el login de todos
+        intento("10.0.0.2", "admin", "clave-del-admin-123").andExpect(status().isOk());
+    }
+
+    @Test
+    void muchosFallosContraUnUsuarioLoBloqueanAunqueCambieLaIp() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            intento("10.1.0." + i, "victima", "adivinando").andExpect(status().isUnauthorized());
+        }
+        intento("10.1.0.9", "victima", "adivinando").andExpect(status().isTooManyRequests());
+        // otro usuario no se ve afectado
+        intento("10.1.0.10", "admin", "clave-del-admin-123").andExpect(status().isOk());
+    }
+
+    @Test
+    void unLoginCorrectoReiniciaLosFallosDelUsuario() throws Exception {
+        intento("10.2.0.1", "admin", "mala").andExpect(status().isUnauthorized());
+        intento("10.2.0.2", "admin", "mala").andExpect(status().isUnauthorized());
+        intento("10.2.0.3", "admin", "clave-del-admin-123").andExpect(status().isOk());
+        intento("10.2.0.4", "admin", "mala").andExpect(status().isUnauthorized());
+        intento("10.2.0.5", "admin", "mala").andExpect(status().isUnauthorized());
+        intento("10.2.0.6", "admin", "clave-del-admin-123").andExpect(status().isOk());
+    }
+
+    @Test
+    void laApiTieneUnLimitePorIp() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(get("/api/tiendas").header("X-Forwarded-For", "10.3.0.1")).andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/tiendas").header("X-Forwarded-For", "10.3.0.1"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"));
+        mvc.perform(get("/api/tiendas").header("X-Forwarded-For", "10.3.0.2")).andExpect(status().isOk());
     }
 }

@@ -41,12 +41,13 @@ management:
       probes:
         enabled: true
 
-# Swagger queda visible también en producción: no expone secretos (README, librerías clave)
+# Swagger apagado por defecto: en producción le mostraría a cualquiera el mapa de los endpoints de admin.
+# En desarrollo se prende con SWAGGER_HABILITADO=true en backend/.env.
 springdoc:
   api-docs:
-    enabled: true
+    enabled: ${SWAGGER_HABILITADO:false}
   swagger-ui:
-    enabled: true
+    enabled: ${SWAGGER_HABILITADO:false}
     path: /swagger-ui.html
 
 torneo:
@@ -63,7 +64,21 @@ torneo:
 seguridad:
   jwt:
     secreto: ${JWT_SECRET:}                # obligatorio, mínimo 32 caracteres: sin él la app no arranca
-    duracion: 12h
+    duracion: ${JWT_DURACION:8h}           # después hay que volver a entrar; "Salir" corta la sesión antes
+  # Contra la fuerza bruta y el abuso (ver AuthService y FiltroLimiteApi). Se cuentan por ventanas fijas.
+  limites:
+    login-por-ip:          # intentos de login desde una misma IP
+      cantidad: 10
+      ventana: 1m
+    fallos-por-usuario:    # logins fallidos contra un mismo usuario, desde cualquier IP
+      cantidad: 10
+      ventana: 15m
+    login-global:          # fusible: intentos de login entre todos
+      cantidad: 100
+      ventana: 1m
+    api-por-ip:            # pedidos a /api/** desde una misma IP (holgado: el wifi de una tienda la comparte)
+      cantidad: 300
+      ventana: 1m
   # Admins creados (o con la contraseña actualizada) en cada arranque. Si faltan variables, se saltean.
   admins:
     - usuario: ${ADMIN1_USER:}
@@ -91,11 +106,6 @@ resilience4j:
           - org.springframework.web.client.ResourceAccessException
   ratelimiter:
     instances:
-      login:
-        # contra fuerza bruta: máximo 10 intentos de login por minuto en total; el resto recibe 429
-        limit-for-period: 10
-        limit-refresh-period: 1m
-        timeout-duration: 0s   # no espera: rechaza enseguida
       topdeck:
         # por debajo del límite de 50/min de TopDeck (RES-03), para todos los endpoints juntos
         limit-for-period: 40

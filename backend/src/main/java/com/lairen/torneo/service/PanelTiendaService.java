@@ -43,7 +43,7 @@ public class PanelTiendaService {
 
     @Transactional(readOnly = true)
     public List<FechaResponse> fechas(Long usuarioId) {
-        return fechas.listarDeTienda(tiendaDe(usuarioId).getId()).stream().map(FechaResponse::de).toList();
+        return fechas.listarDeTienda(tiendaDe(usuarioId).getId()).stream().map(FechaResponse::paraTienda).toList();
     }
 
     /** @return id de la fecha creada */
